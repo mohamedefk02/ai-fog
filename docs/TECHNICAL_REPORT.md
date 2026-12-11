@@ -32,7 +32,7 @@ The estimate uses `latency + (data_bytes / bandwidth_bytes_per_second) + (tuple_
 
 The provider-neutral `DecisionEngine` boundary currently has a Google Gemini Decision 1 implementation. It requests a `choice` answer from Google's Decisions API and checks the answer against the exact valid-action list. Credentials are read from `GEMINI_API_KEY`; they are not stored in source or CSV output. See Google's [API documentation](https://aistudio.google.com/docs/decisions-api). Jev was investigated using its public [API docs](https://jev-ai.org/docs/); the project does not claim an affiliation and has no Jev adapter.
 
-The local execution environment did not have `GEMINI_API_KEY`, so the experiment's `ai` strategy exercised the missing-credential fallback. This is useful for testing safety and reproducibility but is not an LLM performance result. A live run with a valid key must be added before making any AI-vs-heuristic effectiveness claim. API response latency, validity, selected action, and fallback are recorded per decision.
+The 27-run comparison batch was executed without `GEMINI_API_KEY`, so its `ai` rows exercised the missing-credential fallback. Those rows are useful for testing safety and reproducibility but are not an LLM performance result.
 
 ## Measures and analysis
 
@@ -59,6 +59,8 @@ The default batch completed 27 runs: three strategies × three seeds × three sc
 | untrusted-b | AI fallback | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 |
 
 The heuristic improves these workload outcomes over cloud-only in the tested cases, while the fallback behaves identically by design. Each `ai` run recorded four fallbacks, one for each workload class. In the untrusted scenario the sensitive data flow's valid actions omit Fog B; in the no-feasible validation all four tasks explicitly defer. Results and charts are under `results/experiment` and `results/experiment/analysis`; the no-feasible smoke check is under `results/validation`.
+
+A separate live Gemini smoke run was then completed for `ai / baseline / seed 42`. All four API choices were accepted as valid, with no fallback. Gemini selected Fog A for the small and deadline-sensitive classes, Fog B for the compute-intensive class, and the cloud for the sensitive-data class; these matched the heuristic choices in the paired baseline run. Measured request latencies were **899.183, 379.804, 402.644, and 413.400 ms**, respectively, with a four-decision mean of **523.758 ms**. The simulated mean tuple completion time was 3,273.562 ms; adding mean decision latency gives the recorded end-to-end estimate of 3,797.319 ms. This confirms the live API and response validation path works. It is one run with four workload-class decisions and does not establish an average AI advantage.
 
 ## Security and deployment boundary
 

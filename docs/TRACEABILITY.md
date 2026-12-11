@@ -12,7 +12,7 @@ Status definitions: **Implemented and tested** means demonstrated by a build/run
 | Hard filtering for CPU, RAM, availability, sensitive-task trust, and deadline | Implemented and tested | `CandidateEligibility` / `PlacementAdvisor`; untrusted/down/scarce scenarios. |
 | Reject/defer when no eligible placement exists | Implemented and tested | `results/validation/decisions.csv` records `defer` for all task classes when `no-feasible` marks all nodes unavailable. |
 | AI response cannot override filters; invalid response fallback | Implemented and tested | Provider receives eligible candidates only; result is checked against valid actions; no-key experiment uses deterministic fallback. |
-| Gemini Decision 1 integration | Partially implemented | REST adapter and response validation compile; no live credential/API run was available, so live schema/access/latency is unverified here. |
+| Gemini Decision 1 integration | Implemented and tested | Live baseline smoke run recorded four valid Gemini choices and response times in `results/ui/decisions.csv`; no fallbacks. One run verifies integration, not general performance. |
 | Jev and Gemini identity/availability/pricing/limits investigation | Partially implemented | Research notes and current docs linked in README; Jev not integrated. Recheck provider terms before project defense. |
 | Variable and changing network latency/bandwidth | Implemented and tested | Fog B link changes at 60/80 seconds; runtime CSV and logs capture changes. |
 | Network usage and communication cost | Partially implemented | iFogSim `NetworkUsageMonitor` is collected; it is latency × tuple-size units, not actual bytes or packet-level congestion. |

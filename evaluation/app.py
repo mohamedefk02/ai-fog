@@ -89,10 +89,10 @@ def run_simulation(strategy: str, scenario: str, run_id: int, seed: int) -> tupl
 
 with st.sidebar:
     st.header("Experiment controls")
-    selected_scenario = st.selectbox("Scenario", SCENARIOS)
-    selected_strategy = st.selectbox("Strategy", STRATEGIES, index=1)
-    run_id = st.number_input("Run number", min_value=1, value=1, step=1)
-    seed = st.number_input("Random seed", min_value=0, value=42, step=1)
+    selected_scenario = st.selectbox("Scenario", SCENARIOS, key="run_scenario")
+    selected_strategy = st.selectbox("Strategy", STRATEGIES, index=1, key="run_strategy")
+    run_id = st.number_input("Run number", min_value=1, value=1, step=1, key="run_number")
+    seed = st.number_input("Random seed", min_value=0, value=42, step=1, key="random_seed")
     compare = st.checkbox("Run all three strategies with the same seed", value=False)
     run_button = st.button("Run simulation", type="primary", width="stretch")
     build_button = st.button("Rebuild Java project", width="stretch")
@@ -148,9 +148,12 @@ if METRICS_FILE.exists():
         chart_scenario = st.selectbox(
             "Show scenario", scenarios,
             index=scenarios.index(selected_scenario) if selected_scenario in scenarios else 0,
+            key="display_scenario",
         )
         current = data[data["scenario"] == chart_scenario].copy()
-        selected_metric = st.selectbox("Chart metric", list(METRICS), format_func=lambda key: METRICS[key])
+        selected_metric = st.selectbox(
+            "Chart metric", list(METRICS), format_func=lambda key: METRICS[key], key="chart_metric"
+        )
         st.bar_chart(current, x="strategy", y=selected_metric, color="strategy")
 
         display_columns = [

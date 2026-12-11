@@ -3,6 +3,7 @@
 This repository contains a reproducible Java simulation and Python analysis pipeline. The placement hook is iFogSim2's `ModulePlacement`; decisions are made by an orchestration component before application modules are created on Fog Node A, Fog Node B, or the cloud. The project is a simulation study, not a production orchestrator.
 
 For copy-ready setup and usage instructions, see the [step-by-step user guide](docs/USER_GUIDE.md).
+The French practical report is available in [Rapport pratique — AI-Fog](docs/RAPPORT_PARTIE_PRATIQUE.md).
 
 ## Architecture
 
@@ -68,7 +69,7 @@ Copy-Item .env.example .env
 python -m streamlit run evaluation\app.py
 ```
 
-The dashboard loads `.env` without displaying its values and passes the environment to the Java process. Existing shell variables take precedence. Keep `.env` private; it is listed in `.gitignore`. For direct Java runs outside the dashboard, set `GEMINI_API_KEY` in that shell because `run.ps1` does not load `.env`. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. The live provider call is not considered verified until a student runs it with a valid key.
+The dashboard loads `.env` without displaying its values and passes the environment to the Java process. Existing shell variables take precedence. Keep `.env` private; it is listed in `.gitignore`. For direct Java runs outside the dashboard, set `GEMINI_API_KEY` in that shell because `run.ps1` does not load `.env`. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. A live baseline smoke run succeeded with four valid Gemini choices; see the technical report for its measured response times. This single run is integration evidence, not sufficient evidence of a general AI performance improvement.
 
 ## Experiments and analysis
 
@@ -122,4 +123,4 @@ The specification's **Jev** name is ambiguous. The public service at [jev-ai.org
 
 Module placement represents a workload class, while each sensor emits repeated tuple instances. Candidate resource capacity is reserved per placed module before simulation; the prototype does not implement runtime migration or per-tuple rescheduling. Estimated completion time is a stated approximation using tuple CPU length, configured module MIPS, link latency, and data size/bandwidth. Actual completion timing is measured separately in simulation. The Gemini adapter compiles and its validation/fallback path is testable locally, but live API behavior requires a valid account/key and current Google API access.
 
-See [the technical report](docs/TECHNICAL_REPORT.md) for methodology, current batch output, interpretation, and limitations; [the traceability checklist](docs/TRACEABILITY.md) maps requirements to implementation and evidence.
+See [the technical report](docs/TECHNICAL_REPORT.md) for methodology, current batch output, the live Gemini smoke run, interpretation, and limitations; [the traceability checklist](docs/TRACEABILITY.md) maps requirements to implementation and evidence.
