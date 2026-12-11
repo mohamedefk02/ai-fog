@@ -2,6 +2,8 @@
 
 This repository contains a reproducible Java simulation and Python analysis pipeline. The placement hook is iFogSim2's `ModulePlacement`; decisions are made by an orchestration component before application modules are created on Fog Node A, Fog Node B, or the cloud. The project is a simulation study, not a production orchestrator.
 
+For copy-ready setup and usage instructions, see the [step-by-step user guide](docs/USER_GUIDE.md).
+
 ## Architecture
 
 ```mermaid
@@ -25,7 +27,7 @@ flowchart LR
 
 - Windows PowerShell 5.1 or PowerShell 7.
 - JDK 21 (the provided environment was verified with `javac 21.0.11`).
-- Python 3.10+ with Pandas and Matplotlib. The provided environment has Python 3.11, Pandas 3.0.3, Matplotlib 3.10.9.
+- Python 3.10+ with Pandas, Matplotlib, and Streamlit 1.49+. The provided environment has Python 3.11, Pandas 3.0.3, Matplotlib 3.10.9, and Streamlit 1.57.0.
 - Internet access and a Gemini API key only if you want to run live Gemini decisions.
 
 Install the Python analysis dependencies in a virtual environment:
@@ -46,17 +48,27 @@ From this directory:
 .\scripts\run.ps1 -Strategy heuristic -Scenario baseline -Run 1 -Seed 42
 ```
 
-Strategies are `cloud`, `heuristic`, and `ai`. Scenarios are `baseline`, `high-latency`, `scarce`, `untrusted-b`, `fog-a-down`, `congested`, `high-load`, and `no-feasible`. The last marks all nodes unavailable to verify explicit defer behavior. The simulator writes `metrics.csv`, `decisions.csv`, and `network_conditions.csv` into `results` by default.
-
-To use Gemini, set the API key only in the process environment (never commit it):
+For an interactive local dashboard, install the Python requirements and start Streamlit:
 
 ```powershell
-$env:GEMINI_API_KEY = 'your-key'
-$env:GEMINI_MODEL = 'gemini-decision-1'
-.\scripts\run.ps1 -Strategy ai -Scenario baseline -Run 1 -Seed 42
+py -3 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m streamlit run evaluation\app.py
 ```
 
-Unset the key after use with `Remove-Item Env:GEMINI_API_KEY`. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. The live provider call is not considered verified until a student runs it with a valid key.
+The dashboard opens in your browser. Choose a scenario and strategy, then press **Run simulation**. Enable **Run all three strategies with the same seed** for a direct comparison. It builds Java sources automatically if needed, records UI runs under `results/ui`, and displays the metric table, chart, and placement audit. You can also rebuild from the sidebar. The app runs locally; keep any Gemini key in the launching shell's environment.
+
+Strategies are `cloud`, `heuristic`, and `ai`. Scenarios are `baseline`, `high-latency`, `scarce`, `untrusted-b`, `fog-a-down`, `congested`, `high-load`, and `no-feasible`. The last marks all nodes unavailable to verify explicit defer behavior. The simulator writes `metrics.csv`, `decisions.csv`, and `network_conditions.csv` into `results` by default.
+
+To use Gemini, put the key in the ignored `.env` file at the project root (copy `.env.example` if needed):
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace the placeholder GEMINI_API_KEY value.
+python -m streamlit run evaluation\app.py
+```
+
+The dashboard loads `.env` without displaying its values and passes the environment to the Java process. Existing shell variables take precedence. Keep `.env` private; it is listed in `.gitignore`. For direct Java runs outside the dashboard, set `GEMINI_API_KEY` in that shell because `run.ps1` does not load `.env`. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. The live provider call is not considered verified until a student runs it with a valid key.
 
 ## Experiments and analysis
 
@@ -102,6 +114,7 @@ The specification's **Jev** name is ambiguous. The public service at [jev-ai.org
 - `src/main/java/edu/ai_fog/simulation`: topology, workload, placement integration, network profile, metrics.
 - `scripts`: build, single-run, and repeated-experiment PowerShell entry points.
 - `evaluation/analyze.py`: CSV summaries and comparison charts.
+- `evaluation/app.py`: local interactive Streamlit dashboard.
 - `docs`: technical report and requirements traceability.
 - `results/experiment`: generated results; do not hand-edit result CSVs.
 

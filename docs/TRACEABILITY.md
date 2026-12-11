@@ -21,6 +21,7 @@ Status definitions: **Implemented and tested** means demonstrated by a build/run
 | Completion time, deadline satisfaction, CPU/RAM, load, overhead, fallback | Implemented and tested | CSV emitted by completed simulation; CPU/RAM are stop-time snapshots; pending tasks excluded from deadline denominator. |
 | Repeated same-condition strategy comparisons with fixed seeds | Implemented and tested | `run-experiments.ps1` runs the same scenario/seed for all strategies. Broad sweep can be parameterized. |
 | Python Pandas/Matplotlib analysis and charts | Implemented and tested | `evaluation/analyze.py`; run after experiment batch. |
+| Interactive local UI for selecting runs and viewing comparisons | Implemented and tested | Streamlit AppTest rendered the dashboard and executed a baseline run; results appeared under `results/ui`. |
 | Separate simulation and AI decision time | Implemented and tested | Simulation stop and per-decision response fields are separate; end-to-end estimate also emitted. Live provider time needs credentialed run. |
 | README, architecture, technical report, team split | Implemented | `README.md`, Mermaid architecture and `docs/TECHNICAL_REPORT.md`. |
 | Final presentation structure | Implemented | `docs/PRESENTATION_OUTLINE.md` provides the talk sequence; slide deck remains a student presentation task after live-provider evaluation. |
