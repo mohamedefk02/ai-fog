@@ -1,0 +1,9 @@
+strategy,scenario,run,seed,task,valid_actions,selected_node,reason,model,response_ms,response_valid,fallback
+"ai","baseline",1,42,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini Decision 1 choice","gemini-decision-1",1967.375,true,false
+"ai","baseline",1,42,"compute","cloud|fog-a|fog-b|defer","fog-b","Gemini Decision 1 choice","gemini-decision-1",444.023,true,false
+"ai","baseline",1,42,"deadline","cloud|fog-a|defer","fog-a","Gemini Decision 1 choice","gemini-decision-1",358.785,true,false
+"ai","baseline",1,42,"data","cloud|fog-a|defer","cloud","Gemini Decision 1 choice","gemini-decision-1",378.450,true,false
+"ai","baseline",2,42,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini Decision 1 choice","gemini-decision-1",2470.164,true,false
+"ai","baseline",2,42,"compute","cloud|fog-a|fog-b|defer","fog-b","Gemini Decision 1 choice","gemini-decision-1",2213.805,true,false
+"ai","baseline",2,42,"deadline","cloud|fog-a|defer","fog-a","Gemini Decision 1 choice","gemini-decision-1",654.021,true,false
+"ai","baseline",2,42,"data","cloud|fog-a|defer","cloud","Gemini Decision 1 choice","gemini-decision-1",415.267,true,false

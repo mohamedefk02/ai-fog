@@ -150,7 +150,7 @@ The command-line runner builds by default. After a successful build, you can avo
 .\scripts\run.ps1 -Strategy cloud -Scenario congested -Run 2 -Seed 42 -SkipBuild
 ```
 
-**Note:** the command-line runner does not load `.env` itself. To use live Gemini from a PowerShell run, set `GEMINI_API_KEY` in that PowerShell process first. The dashboard is the simpler option when the key is stored in `.env`.
+**Note:** the command-line runner reads `.env` itself. For live Gemini runs, it starts the local mTLS gateway and keeps the provider key in the gateway process.
 
 ## 7. Run repeated comparisons and create charts
 
@@ -195,9 +195,17 @@ Important interpretation notes:
 - CPU and RAM utilization are sampled once per simulated second and averaged across the hosts and run. The sample count is recorded in `resource_sample_count`; these values are temporal averages, not stop-time snapshots.
 - The iFogSim network monitor values are simulator monitor units derived from latency and tuple size, not literal packet bytes.
 - If an AI run records `local-heuristic` or has `fallback=true`, it did not use a valid Gemini choice for that decision. Do not present fallback results as measured LLM performance.
-- Trust, availability, and sensitive-task eligibility are simulated placement constraints; this project does not simulate TLS, firewalls, or packet attacks.
+- Trust, availability, and sensitive-task eligibility on Fog/Cloud nodes remain simulated constraints. A separate local mTLS gateway protects live AI orchestration requests; it does not secure simulated Fog/Cloud links or simulate packet attacks.
 
-## 9. Troubleshooting
+## 9. Security controls used by live AI runs
+
+The AI strategy with a configured key communicates with the decision service over mutual TLS on loopback. On first use, the runner creates local certificates under `.security/` and a random `AI_FOG_TLS_STORE_PASSWORD` entry in `.env`. Keep both private; `.security/` and `.env` are ignored by Git. The gateway listens only on `127.0.0.1`, authenticates the simulator certificate, validates the request schema and eligible-node list, and writes accepted/rejected security events to `security-audit.csv` in the run output folder. If `.env` does not exist yet, the certificate setup copies `.env.example` before creating the local TLS password. The Gemini API key is held by the gateway process, not the simulator process.
+
+These controls secure the local orchestration-to-decision-service connection. They do not encrypt simulated Fog/Cloud links or add a Windows Defender Firewall rule. The gateway's application firewall checks the decrypted API request after TLS; this is not general packet capture or deep packet inspection. The development certificates are self-signed and must be replaced by managed certificates for a real distributed deployment.
+
+Run `scripts/test.ps1` to exercise the mutual-TLS handshake and request checks with a fake provider; those automated tests do not call Gemini. A separate live smoke test passed eight Gemini decisions through the gateway, recorded in `results/security-gateway-live-smoke-final`.
+
+## 10. Troubleshooting
 
 **PowerShell cannot find `javac` or `java`:** install JDK 21 and add its `bin` directory to `PATH`, then open a new PowerShell window.
 
@@ -209,6 +217,6 @@ Important interpretation notes:
 
 **Need to stop Streamlit:** focus its PowerShell window and press **Ctrl+C**.
 
-## 10. Suggested first session
+## 11. Suggested first session
 
 For a quick demonstration, build once, start the dashboard, run the baseline heuristic, then compare all three strategies in the baseline scenario with the same seed. Next, run `congested` and `untrusted-b` to show network changes and trust filtering. Use `no-feasible` to demonstrate explicit defer behavior.

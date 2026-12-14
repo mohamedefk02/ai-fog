@@ -1,8 +1,10 @@
+.security/
 build/
 results/*
 !results/final-statistical-comparison/
 !results/live-ai-final/
 !results/live-gemini-baseline/
+!results/security-gateway-live-smoke-final/
 results/final-statistical-comparison/*
 !results/final-statistical-comparison/metrics.csv
 !results/final-statistical-comparison/decisions.csv
@@ -21,6 +23,10 @@ results/live-ai-final/analysis/*
 !results/live-ai-final/analysis/*.csv
 results/live-gemini-baseline/*
 !results/live-gemini-baseline/*.csv
+results/security-gateway-live-smoke-final/*
+!results/security-gateway-live-smoke-final/metrics.csv
+!results/security-gateway-live-smoke-final/decisions.csv
+!results/security-gateway-live-smoke-final/security-audit.csv
 .env
 __pycache__/
 *.pyc

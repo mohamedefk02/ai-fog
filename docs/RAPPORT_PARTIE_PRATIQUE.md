@@ -27,7 +27,9 @@ flowchart LR
     D --> E{Stratégie de placement}
     E -->|cloud| F[Cloud seul]
     E -->|heuristique| G[Meilleur temps estimé]
-    E -->|IA| H[gemini-decision-1<br/>Gemini Decisions API]
+    E -->|IA| H[Decision Gateway<br/>mTLS local]
+    H -->|HTTPS| X[Gemini Decisions API]
+    X -->|choix| H
     H -->|réponse invalide ou erreur| G
     E -->|aucun nœud admissible| I[Différer]
     F --> J[ModulePlacement iFogSim2]
@@ -117,4 +119,4 @@ Le scénario `untrusted-b` produit les mêmes agrégats que `baseline` : la cont
 
 Les mesures doivent être interprétées avec leurs limites. Le temps de complétion couvre les instances de tuples achevées entre l’émission par le capteur et la livraison à l’actionneur; les tâches encore en attente à l’arrêt ne sont pas incluses dans le dénominateur du respect des délais. Les valeurs CPU/RAM du tableau sont des moyennes temporelles calculées à partir des relevés par seconde et moyennées sur les hôtes; ce ne sont pas des instantanés finaux. La mesure réseau provient du moniteur iFogSim et représente des unités abstraites calculées à partir de la latence et de la taille des tuples, pas un volume réel d’octets transmis.
 
-Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité sont des contraintes simulées; iFogSim2 ne simule pas ici de négociation TLS, de pare-feu ou d’inspection de paquets. Les scénarios `congested` et `untrusted-b` ont maintenant été testés avec Gemini sur des charges et graines appariées. La suite peut augmenter le nombre de répétitions ou étudier une politique qui recalcule le placement après une variation du réseau, tout en gardant explicite la limite actuelle de placement initial par classe.
+Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité appliquées aux nœuds Fog/Cloud restent des contraintes simulées. Pour les décisions IA en direct, un service local distinct protège maintenant les échanges d’orchestration par mTLS et un pare-feu applicatif; iFogSim2 ne chiffre pas les liens Fog/Cloud simulés et n’effectue pas d’inspection générale des paquets. Les scénarios `congested` et `untrusted-b` ont été testés avec Gemini sur des charges et graines appariées. Le canal mTLS a également été vérifié par 12 assertions de sécurité avec un fournisseur factice et par deux essais en direct distincts : huit décisions Gemini ont été acceptées, sans repli. Les journaux sont dans `results/security-gateway-live-smoke-final`; ces essais valident le canal sécurisé et ne sont pas intégrés aux comparaisons statistiques. La suite peut augmenter le nombre de répétitions ou étudier une politique qui recalcule le placement après une variation du réseau, tout en gardant explicite la limite actuelle de placement initial par classe.

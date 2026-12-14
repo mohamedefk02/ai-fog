@@ -3,6 +3,7 @@ package edu.ai_fog.simulation;
 import edu.ai_fog.decision.DecisionEngine;
 import edu.ai_fog.decision.GeminiDecisionEngine;
 import edu.ai_fog.decision.PlacementAdvisor;
+import edu.ai_fog.security.SecureDecisionEngineClient;
 import org.fog.application.AppModule;
 import org.fog.application.Application;
 import org.fog.entities.FogDevice;
@@ -33,7 +34,8 @@ public final class TaskPlacementPolicy extends ModulePlacement {
         this.profiles = profiles;
         String apiKey = System.getenv("GEMINI_API_KEY");
         String model = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-decision-1");
-        DecisionEngine engine = new GeminiDecisionEngine(apiKey, model);
+        DecisionEngine engine = "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY"))
+                ? new SecureDecisionEngineClient() : new GeminiDecisionEngine(apiKey, model);
         this.advisor = new PlacementAdvisor(engine);
         setFogDevices(devices);
         setApplication(application);

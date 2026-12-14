@@ -80,7 +80,8 @@ public final class AiFogSimulation {
 
         System.out.printf("RUN strategy=%s scenario=%s run=%d seed=%d tasks=%d api=%s%n",
                 strategy, scenario, run, seed, tasks.size(),
-                System.getenv().containsKey("GEMINI_API_KEY") ? "configured" : "not-configured");
+                "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY")) ? "secure-gateway"
+                        : System.getenv().containsKey("GEMINI_API_KEY") ? "configured-direct" : "not-configured");
         double simulationEnd = CloudSim.startSimulation();
         SimulationMetrics.write(devices, tasks, simulationEnd);
         CloudSim.stopSimulation();

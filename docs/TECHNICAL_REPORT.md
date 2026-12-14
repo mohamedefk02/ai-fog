@@ -30,7 +30,7 @@ The estimate uses `latency + (data_bytes / bandwidth_bytes_per_second) + (tuple_
 
 ## AI service and reproducibility
 
-The provider-neutral `DecisionEngine` boundary currently has a Google Gemini Decision 1 implementation. It requests a `choice` answer from Google's Decisions API and checks the answer against the exact valid-action list. Credentials are read from `GEMINI_API_KEY`; they are not stored in source or CSV output. See Google's [API documentation](https://aistudio.google.com/docs/decisions-api). Jev was investigated using its public [API docs](https://jev-ai.org/docs/); the project does not claim an affiliation and has no Jev adapter.
+The provider-neutral `DecisionEngine` boundary currently has a Google Gemini Decision 1 implementation. It requests a `choice` answer from Google's Decisions API and checks the answer against the exact valid-action list. The gateway reads `GEMINI_API_KEY`; the simulator process does not receive the key during a secure run, and it is not written to source or CSV output. See Google's [API documentation](https://aistudio.google.com/docs/decisions-api). Jev was investigated using its public [API docs](https://jev-ai.org/docs/); the project does not claim an affiliation and has no Jev adapter.
 
 The main 27-run comparison batch used a controlled local heuristic fallback for every AI decision. Those rows verify fallback behavior and reproducibility but are not an LLM performance result. A separate live batch compares cloud-only, heuristic, and Gemini for three seeds in both `congested` and `untrusted-b`.
 
@@ -79,7 +79,9 @@ Across all 24 live Gemini choices, average response time was 527.598 ms. Detaile
 
 ## Security and deployment boundary
 
-Simulated policy security consists of trusted/untrusted eligibility and availability flags; a sensitive task may only choose trusted candidates. This proves that model output cannot override those filters. It does not simulate actual TLS, firewalls, packet inspection, or attacks. A real orchestrator should use authenticated TLS (mutual TLS between services where practical), scoped/rotated secrets, authorization on the placement API, and server-side provider credentials. The simulator is not a security testbed.
+Simulated policy security still consists of trusted/untrusted eligibility and availability flags for Fog/Cloud placement. In addition, live AI runs now use a separate local decision gateway. The simulator authenticates to it with a client certificate over mutual TLS; the gateway is bound to loopback, checks HTTP method/path/content type, request size and rate, validates a strict JSON schema and node/action allowlists, and rechecks CPU/RAM/deadline/trust/availability using candidate metadata submitted by the authenticated simulator before calling Gemini. The simulator remains the source of truth for simulated node state. The gateway recomputes the completion estimate. Accepted/rejected events are audited without request bodies or secrets. The Gemini API key is held by the gateway process while the simulator is running.
+
+The gateway security tests passed 12 assertions using a fake provider. Separately, two live baseline smoke runs passed eight Gemini decisions through mTLS with no fallback; the audit is in `results/security-gateway-live-smoke-final/security-audit.csv`. Those smoke runs validate integration only and are not mixed into the strategy-comparison results. The gateway inspects parsed JSON after TLS termination; it is not general packet capture or deep packet inspection. It protects the local simulator-to-gateway connection, not the simulated Fog/Cloud links. Development identities are self-signed certificates stored under ignored `.security/`, with a password in ignored `.env`. The listener is restricted to `127.0.0.1`; no OS firewall rule or remote deployment is configured. A real deployment requires managed identities, rotation/revocation, network firewall policy, and deployment-specific hardening. `scripts/test.ps1` verifies the gateway with a fake provider; those automated tests do not make external AI calls.
 
 ## Limitations and next work
 
@@ -87,5 +89,6 @@ Simulated policy security consists of trusted/untrusted eligibility and availabi
 - Capacity is reserved at module placement; modeled task arrivals do not decrement the candidate CPU/RAM state dynamically.
 - Fog B's runtime congestion changes network behavior in iFogSim, while the initial placement estimate uses the initial link profile.
 - Estimated latency/bandwidth and iFogSim network monitor units are abstractions.
-- A valid external provider key and account are required for live comparisons; the matched Gemini runs found no advantage over the heuristic.
+- A valid external provider key and account are required for live comparisons; the matched Gemini runs found no advantage over the heuristic. The separate secure-gateway smoke runs confirm the protected API path, not additional comparative performance evidence.
+- Eight successful Gemini calls through the mTLS gateway confirm the live path, but two smoke runs are too few to characterize latency or performance statistically.
 - Increase repetitions and include confidence intervals before drawing research-grade conclusions.
