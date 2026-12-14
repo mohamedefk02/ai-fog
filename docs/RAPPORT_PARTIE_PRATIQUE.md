@@ -12,7 +12,7 @@ La problématique étudiée est donc la suivante : **comment choisir, pour chaqu
 - Représenter plusieurs profils de tâches ayant des besoins en calcul, mémoire, volume de données et délai différents.
 - Exclure toute destination indisponible ou insuffisamment dimensionnée, et n’autoriser les tâches sensibles que sur des nœuds de confiance.
 - Comparer les stratégies cloud seule, heuristique et assistée par IA dans des conditions identiques.
-- Mesurer le temps d’achèvement, le respect des délais, l’utilisation réseau et les ressources observées à la fin de la simulation.
+- Mesurer le temps d’achèvement, le respect des délais, l’utilisation réseau et les ressources moyennes mesurées pendant la simulation.
 - Enregistrer les décisions, les temps de réponse de l’IA et les replis utilisés afin de distinguer une décision réellement produite par le modèle d’une décision de secours.
 
 ## Architecture
@@ -62,25 +62,25 @@ Les scénarios modifient la capacité des nœuds Fog, leur disponibilité ou leu
 
 ## Résultats
 
-La campagne principale comprend **27 simulations** : trois stratégies, trois scénarios (`baseline`, `congested`, `untrusted-b`) et trois graines par scénario. Pour chaque scénario, les stratégies utilisent la même graine. Le tableau présente la moyenne et l’écart-type observés sur les trois répétitions. Les colonnes CPU et RAM indiquent la moyenne des relevés des nœuds au dernier instant de simulation; ce ne sont pas des moyennes d’utilisation pendant toute la simulation.
+La campagne principale comprend **27 simulations** : trois stratégies, trois scénarios (`baseline`, `congested`, `untrusted-b`) et trois graines par scénario. Pour chaque scénario, les stratégies utilisent la même graine. Le tableau présente la moyenne et l’écart-type observés sur les trois répétitions. Le CPU et la RAM sont échantillonnés chaque seconde simulée puis moyennés sur les hôtes et les échantillons; chaque exécution comporte 179 échantillons. Les valeurs sont des moyennes pendant l’exécution, pas des instantanés à l’arrêt. Les décisions IA de cette campagne ont toutes utilisé le repli heuristique, et non Gemini; les appels externes étaient désactivés par `-ForceAiFallback`.
 
-| Scénario | Stratégie | Temps moyen d’achèvement (ms), moyenne ± écart-type | Respect des délais (%), moyenne ± écart-type | Réseau iFogSim (unités/s) | CPU final (%), moyenne des nœuds | RAM finale (%), moyenne des nœuds |
+| Scénario | Stratégie | Temps moyen d’achèvement (ms), moyenne ± écart-type | Respect des délais (%), moyenne ± écart-type | Réseau iFogSim (unités/s) | CPU moyen (%) | RAM moyenne (%) |
 |---|---|---:|---:|---:|---:|---:|
-| baseline | Cloud seule | 3 584 ± 492 | 81,46 ± 3,44 | 1 194,47 | 33,33 | 3,65 |
-| baseline | Heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 100,00 | 26,04 |
-| baseline | IA avec repli heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 100,00 | 26,04 |
-| congested | Cloud seule | 7 631 ± 348 | 74,93 ± 3,88 | 3 119,62 | 33,33 | 3,65 |
-| congested | Heuristique | 5 419 ± 335 | 78,76 ± 9,87 | 3 023,78 | 100,00 | 26,04 |
-| congested | IA avec repli heuristique | 5 419 ± 335 | 78,76 ± 9,87 | 3 023,78 | 100,00 | 26,04 |
-| untrusted-b | Cloud seule | 3 584 ± 492 | 81,46 ± 3,44 | 1 194,47 | 33,33 | 3,65 |
-| untrusted-b | Heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 100,00 | 26,04 |
-| untrusted-b | IA avec repli heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 100,00 | 26,04 |
+| baseline | Cloud seule | 3 584 ± 492 | 81,46 ± 3,44 | 1 194,47 | 23,46 | 3,65 |
+| baseline | Heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 63,94 | 26,04 |
+| baseline | IA avec repli heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 63,94 | 26,04 |
+| congested | Cloud seule | 7 631 ± 348 | 74,93 ± 3,88 | 3 119,62 | 23,46 | 3,65 |
+| congested | Heuristique | 5 419 ± 335 | 78,76 ± 9,87 | 3 023,78 | 57,67 | 26,04 |
+| congested | IA avec repli heuristique | 5 419 ± 335 | 78,76 ± 9,87 | 3 023,78 | 57,67 | 26,04 |
+| untrusted-b | Cloud seule | 3 584 ± 492 | 81,46 ± 3,44 | 1 194,47 | 23,46 | 3,65 |
+| untrusted-b | Heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 63,94 | 26,04 |
+| untrusted-b | IA avec repli heuristique | 3 032 ± 234 | 86,44 ± 10,14 | 1 146,00 | 63,94 | 26,04 |
 
-![Comparaison du temps moyen d’achèvement](../results/experiment/analysis/avg_completion_ms.png)
+![Comparaison du temps moyen d’achèvement](../results/final-statistical-comparison/analysis/avg_completion_ms.png)
 
-![Comparaison du respect des délais](../results/experiment/analysis/deadline_satisfaction_pct.png)
+![Comparaison du respect des délais](../results/final-statistical-comparison/analysis/deadline_satisfaction_pct.png)
 
-Les essais de validation séparés confirment que, dans `no-feasible`, les quatre profils reçoivent l’action `defer`. Dans `untrusted-b`, Fog B est absent de la liste des actions admissibles pour la tâche sensible. Aucun écartement de contrainte n’a été enregistré dans la campagne principale.
+La répartition statique enregistrée est de quatre modules sur Cloud avec la stratégie cloud seule et de deux sur Fog A, un sur Fog B et un sur Cloud avec l’heuristique et son repli IA. Il s’agit de modules associés aux classes de charge, pas d’un décompte dynamique des instances de tâches. Les essais de validation séparés confirment que, dans `no-feasible`, les quatre profils reçoivent l’action `defer`. Dans `untrusted-b`, Fog B est absent de la liste des actions admissibles pour la tâche sensible. Aucun écartement de contrainte n’a été enregistré dans la campagne principale. CPU/RAM sont des moyennes temporelles issues de 179 relevés par exécution, et non des instantanés finaux.
 
 **Essai Gemini distinct — non inclus dans la campagne statistique ci-dessus.** Une exécution `ai / baseline / run 1 / seed 42` a utilisé le modèle `gemini-decision-1`. Les quatre réponses ont été valides et aucune n’a utilisé le repli :
 
@@ -92,16 +92,29 @@ Les essais de validation séparés confirment que, dans `no-feasible`, les quatr
 | data | Cloud | 413,400 | oui | non |
 | **Moyenne** | — | **523,758** | **4/4** | **0/4** |
 
-Ces valeurs sont vérifiées dans `results/ui/decisions.csv`. Pour ce même scénario et cette même graine, `results/ui/metrics.csv` donne 3 273,5616 ms de temps moyen simulé d’achèvement, 523,7578 ms de temps moyen de décision et une estimation de bout en bout de 3 797,3195 ms.
+Ces valeurs sont conservées séparément dans `results/live-gemini-baseline/decisions.csv` (extrait vérifié du journal UI). Pour ce même scénario et cette même graine, `results/live-gemini-baseline/metrics.csv` donne 3 273,5616 ms de temps moyen simulé d’achèvement, 523,7578 ms de temps moyen de décision et une estimation de bout en bout de 3 797,3195 ms.
+
+**Comparaison Gemini en direct — campagne distincte.** Une comparaison appariée a été réalisée dans `congested` et `untrusted-b`, avec trois graines (42, 43 et 44) et les trois stratégies, soit 18 simulations supplémentaires. Gemini (`gemini-decision-1`) a produit 24 choix valides sans repli. Dans les deux scénarios, il a choisi Fog A pour `small` et `deadline`, Fog B pour `compute`, et Cloud pour `data`, comme l’heuristique.
+
+| Scénario | Stratégie | Achèvement moyen (ms) | Délais respectés (%) | Réseau iFogSim (unités/s) | Décision moyenne (ms) | Estimation bout en bout (ms) |
+|---|---|---:|---:|---:|---:|---:|
+| congested | Cloud seule | 7 631,006 | 74,928 | 3 119,616 | 0 | 7 631,006 |
+| congested | Heuristique | 5 419,255 | 78,762 | 3 023,777 | 0 | 5 419,255 |
+| congested | Gemini | 5 419,255 | 78,762 | 3 023,777 | 518,137 | 5 937,393 |
+| untrusted-b | Cloud seule | 3 584,452 | 81,458 | 1 194,469 | 0 | 3 584,452 |
+| untrusted-b | Heuristique | 3 032,294 | 86,435 | 1 145,999 | 0 | 3 032,294 |
+| untrusted-b | Gemini | 3 032,294 | 86,435 | 1 145,999 | 537,058 | 3 569,353 |
+
+Sur les 24 décisions Gemini, le temps de réponse moyen est de **527,598 ms**. Les données sont dans `results/live-ai-final`. L’essai initial de quatre décisions (moyenne **523,758 ms**) reste séparé dans `results/live-gemini-baseline` et n’est pas fusionné avec ces statistiques.
 
 ## Discussions
 
 Dans les trois scénarios mesurés, l’heuristique obtient un temps moyen d’achèvement et une utilisation réseau du moniteur inférieurs à ceux de la stratégie cloud seule. Elle améliore aussi le pourcentage de tâches achevées dans leur délai. L’écart est le plus important sous congestion : le temps moyen d’achèvement passe de 7 631 ms avec le cloud seul à 5 419 ms avec l’heuristique. Ces résultats correspondent à cette topologie et à ces profils; ils ne suffisent pas à établir une supériorité générale.
 
-Les résultats « IA » de la campagne principale sont identiques à ceux de l’heuristique, car aucune clé Gemini n’était configurée pendant ces 27 simulations. Les quatre décisions de chaque essai IA ont utilisé le repli local; elles ne mesurent donc pas le modèle externe. L’essai Gemini distinct a bien utilisé `gemini-decision-1` via la Gemini Decisions API. Ses quatre choix sont identiques à ceux de l’heuristique sur le même cas. Le temps simulé d’achèvement est également identique (3 273,5616 ms), tandis que l’ajout du temps de décision porte l’estimation de bout en bout à 3 797,3195 ms. **Aucune amélioration de performance due au modèle n’est démontrée par cet essai unique.**
+Les 27 lignes IA de la campagne principale ont toutes utilisé le repli heuristique (12 décisions de repli par scénario); elles ne mesurent pas le modèle externe. La comparaison Gemini séparée dans `congested` et `untrusted-b` confirme l’intégration sur 24 décisions sans repli, mais Gemini a choisi les mêmes destinations que l’heuristique. Le coût moyen de décision (environ 518–537 ms par classe de charge) augmente l’estimation bout en bout. L’essai initial de quatre décisions a également choisi les mêmes destinations et mesuré 523,758 ms de latence moyenne. **Aucune amélioration de performance par rapport à l’heuristique n’est démontrée.**
 
 Le scénario `untrusted-b` produit les mêmes agrégats que `baseline` : la contrainte de confiance retire Fog B des actions de la tâche sensible, mais l’heuristique choisissait déjà le cloud pour cette tâche. Le scénario vérifie donc l’exclusion d’un candidat non fiable sans modifier ici la décision finale.
 
-Les mesures doivent être interprétées avec leurs limites. Le temps de complétion couvre les instances de tuples achevées entre l’émission par le capteur et la livraison à l’actionneur; les tâches encore en attente à l’arrêt ne sont pas incluses dans le dénominateur du respect des délais. Les valeurs CPU/RAM du tableau sont des instantanés finaux moyennés sur les nœuds et les répétitions; elles ne décrivent pas l’utilisation moyenne au cours du temps. La mesure réseau provient du moniteur iFogSim et représente des unités abstraites calculées à partir de la latence et de la taille des tuples, pas un volume réel d’octets transmis.
+Les mesures doivent être interprétées avec leurs limites. Le temps de complétion couvre les instances de tuples achevées entre l’émission par le capteur et la livraison à l’actionneur; les tâches encore en attente à l’arrêt ne sont pas incluses dans le dénominateur du respect des délais. Les valeurs CPU/RAM du tableau sont des moyennes temporelles calculées à partir des relevés par seconde et moyennées sur les hôtes; ce ne sont pas des instantanés finaux. La mesure réseau provient du moniteur iFogSim et représente des unités abstraites calculées à partir de la latence et de la taille des tuples, pas un volume réel d’octets transmis.
 
-Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité sont des contraintes simulées; iFogSim2 ne simule pas ici de négociation TLS, de pare-feu ou d’inspection de paquets. L’étape expérimentale suivante consiste à tester `gemini-decision-1` dans les scénarios `congested` et `untrusted-b`, en comparant les stratégies sur des charges, graines et conditions identiques, afin d’évaluer les choix du modèle et le coût de réponse.
+Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité sont des contraintes simulées; iFogSim2 ne simule pas ici de négociation TLS, de pare-feu ou d’inspection de paquets. Les scénarios `congested` et `untrusted-b` ont maintenant été testés avec Gemini sur des charges et graines appariées. La suite peut augmenter le nombre de répétitions ou étudier une politique qui recalcule le placement après une variation du réseau, tout en gardant explicite la limite actuelle de placement initial par classe.

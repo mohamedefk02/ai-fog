@@ -1,7 +1,8 @@
 param(
     [string]$OutputDirectory = 'results\experiment',
     [string[]]$Scenarios = @('baseline', 'congested', 'untrusted-b'),
-    [int[]]$Seeds = @(42, 43, 44)
+    [int[]]$Seeds = @(42, 43, 44),
+    [switch]$ForceAiFallback
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,8 +20,13 @@ foreach ($scenario in $Scenarios) {
         foreach ($strategy in $strategies) {
             $run++
             Write-Host "Experiment $run : $strategy / $scenario / seed $seed"
-            & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
-                -Run $run -Seed $seed -OutputDirectory $output -SkipBuild
+            if ($ForceAiFallback -and $strategy -eq 'ai') {
+                & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
+                    -Run $run -Seed $seed -OutputDirectory $output -SkipBuild -ForceAiFallback
+            } else {
+                & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
+                    -Run $run -Seed $seed -OutputDirectory $output -SkipBuild
+            }
             if ($LASTEXITCODE -ne 0) { throw "Experiment failed: $strategy / $scenario / $seed" }
         }
     }

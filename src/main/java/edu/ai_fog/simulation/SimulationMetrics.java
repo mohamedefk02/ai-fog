@@ -26,6 +26,10 @@ public final class SimulationMetrics {
     private static final Map<String, Integer> PLACED_MODULES = new LinkedHashMap<>();
     private static final Map<String, Double> PLACED_MIPS = new LinkedHashMap<>();
     private static int constraintViolations;
+    private static double cpuUtilizationSampleTotal;
+    private static double ramUtilizationSampleTotal;
+    private static long resourceSampleCount;
+    private static int sampledDeviceCount;
     private static String strategy = "";
     private static String scenario = "";
     private static int run;
@@ -43,6 +47,10 @@ public final class SimulationMetrics {
         output = outputPath;
         DECISIONS.clear(); COMPLETIONS.clear(); NETWORK_EVENTS.clear();
         PLACED_MODULES.clear(); PLACED_MIPS.clear(); constraintViolations = 0;
+        cpuUtilizationSampleTotal = 0;
+        ramUtilizationSampleTotal = 0;
+        resourceSampleCount = 0;
+        sampledDeviceCount = 0;
     }
 
     public static void decision(TaskProfile task, List<DecisionEngine.Candidate> candidates,
@@ -58,6 +66,17 @@ public final class SimulationMetrics {
     }
 
     public static void violation() { constraintViolations++; }
+
+    public static void sampleResources(List<FogDevice> devices) {
+        if (devices.isEmpty()) return;
+        for (FogDevice device : devices) {
+            cpuUtilizationSampleTotal += device.getHost().getUtilizationOfCpu();
+            ramUtilizationSampleTotal += (double) device.getHost().getRamProvisioner().getUsedRam()
+                    / Math.max(1, device.getHost().getRamProvisioner().getRam());
+        }
+        sampledDeviceCount = devices.size();
+        resourceSampleCount++;
+    }
 
     public static void networkCondition(double simulationSeconds, String node,
                                         double latencySeconds, double bandwidthBytesPerSecond) {
@@ -115,22 +134,19 @@ public final class SimulationMetrics {
         Path file = output.resolve("metrics.csv");
         boolean header = !Files.exists(file) || Files.size(file) == 0;
         StringBuilder b = new StringBuilder();
-        if (header) b.append("strategy,scenario,run,seed,completed_tasks,deadline_satisfaction_pct,avg_completion_ms,network_monitor_units_per_s,network_monitor_units_raw,avg_cpu_utilization,avg_ram_utilization,cloud_energy,decision_overhead_ms,end_to_end_avg_ms,deferred_tasks,constraint_violations,placed_modules,placed_mips_by_node,fallback_count,simulation_stop_s\n");
+        if (header) b.append("strategy,scenario,run,seed,completed_tasks,deadline_satisfaction_pct,avg_completion_ms,network_monitor_units_per_s,network_monitor_units_raw,avg_cpu_utilization,avg_ram_utilization,resource_sample_count,cloud_energy,decision_overhead_ms,end_to_end_avg_ms,deferred_tasks,constraint_violations,placed_modules,placed_mips_by_node,fallback_count,simulation_stop_s\n");
         int completed = COMPLETIONS.values().stream().mapToInt(c -> c.count).sum();
         int onTime = COMPLETIONS.values().stream().mapToInt(c -> c.onTime).sum();
         double completionTotal = COMPLETIONS.values().stream().mapToDouble(c -> c.totalMs).sum();
         double avgCompletion = completed == 0 ? 0 : completionTotal / completed;
         double deadlinePct = completed == 0 ? 0 : 100.0 * onTime / completed;
-        double cpu = 0, ram = 0, cloudEnergy = 0;
-        int deviceCount = 0;
+        double cloudEnergy = 0;
         for (FogDevice device : devices) {
-            cpu += device.getHost().getUtilizationOfCpu();
-            ram += (double) device.getHost().getRamProvisioner().getUsedRam()
-                    / Math.max(1, device.getHost().getRamProvisioner().getRam());
             if ("cloud".equals(device.getName())) cloudEnergy = device.getEnergyConsumption();
-            deviceCount++;
         }
-        if (deviceCount > 0) { cpu /= deviceCount; ram /= deviceCount; }
+        double sampleDenominator = (double) resourceSampleCount * sampledDeviceCount;
+        double cpu = sampleDenominator == 0 ? 0 : cpuUtilizationSampleTotal / sampleDenominator;
+        double ram = sampleDenominator == 0 ? 0 : ramUtilizationSampleTotal / sampleDenominator;
         double decisionMs = DECISIONS.stream().mapToDouble(d -> d.result.responseTimeMs()).sum();
         double overheadPerTask = DECISIONS.isEmpty() ? 0 : decisionMs / DECISIONS.size();
         long deferred = DECISIONS.stream().filter(d -> "defer".equals(d.result.selectedNode())).count();
@@ -144,6 +160,7 @@ public final class SimulationMetrics {
                 .append(String.format(java.util.Locale.ROOT, "%.4f", networkRaw)).append(',')
                 .append(String.format(java.util.Locale.ROOT, "%.6f", cpu)).append(',')
                 .append(String.format(java.util.Locale.ROOT, "%.6f", ram)).append(',')
+                .append(resourceSampleCount).append(',')
                 .append(String.format(java.util.Locale.ROOT, "%.4f", cloudEnergy)).append(',')
                 .append(String.format(java.util.Locale.ROOT, "%.4f", overheadPerTask)).append(',')
                 .append(String.format(java.util.Locale.ROOT, "%.4f", avgCompletion + overheadPerTask)).append(',')

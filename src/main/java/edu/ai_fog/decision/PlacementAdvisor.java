@@ -44,12 +44,22 @@ public final class PlacementAdvisor {
 
         DecisionEngine.DecisionResult response = aiEngine.choose(task, feasible, actions);
         if (response == null || !response.valid() || !actions.contains(response.selectedNode())) {
-            DecisionEngine.DecisionResult fallback = heuristic(feasible, "AI response invalid; deterministic fallback");
+            String detail = response == null ? "no provider response" : response.reason();
+            if (detail == null || detail.isBlank()) detail = "invalid or infeasible choice";
+            detail = detail.replaceAll("[\\r\\n]+", " ");
+            if (detail.length() > 240) detail = detail.substring(0, 240);
+            DecisionEngine.DecisionResult fallback = heuristic(feasible,
+                    "AI fallback (" + responseModel(response) + "): " + detail);
             return new DecisionEngine.DecisionResult(fallback.selectedNode(), fallback.reason(),
                     response == null ? "ai-error" : response.model(),
                     response == null ? 0 : response.responseTimeMs(), false, true);
         }
         return response;
+    }
+
+    private static String responseModel(DecisionEngine.DecisionResult response) {
+        return response == null || response.model() == null || response.model().isBlank()
+                ? "unknown provider" : response.model();
     }
 
     public static DecisionEngine.DecisionResult heuristic(

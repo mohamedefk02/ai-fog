@@ -1,0 +1,2 @@
+strategy,scenario,run,seed,completed_tasks,deadline_satisfaction_pct,avg_completion_ms,network_monitor_units_per_s,network_monitor_units_raw,avg_cpu_utilization,avg_ram_utilization,cloud_energy,decision_overhead_ms,end_to_end_avg_ms,deferred_tasks,constraint_violations,placed_modules,placed_mips_by_node,fallback_count,simulation_stop_s
+ai,baseline,1,42,85,75.2941,3273.5616,1146.0373,206286.72,1.0,0.260417,1.8356,523.7578,3797.3195,0,0,{fog-a:2;fog-b:1;cloud:1},{fog-a:800.0;fog-b:1500.0;cloud:600.0},0,180.0

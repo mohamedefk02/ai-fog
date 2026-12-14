@@ -115,7 +115,7 @@ Runs cloud, heuristic, and AI sequentially with the selected scenario, seed, and
   - **Average completion time (ms):** elapsed simulated time from sensor emission until actuator delivery. Lower means faster completion.
   - **Deadline satisfaction (%):** percentage of completed workload instances that met their deadline. Higher means more completed work met its deadline. Instances still unfinished when simulation stops are not included in this percentage.
   - **Network monitor units per second:** iFogSim's estimate of communication use. Lower often means less communication cost in this simulation. These are abstract monitor units, not packet bytes or MB/s.
-  - **CPU utilization at simulation stop / RAM utilization at simulation stop:** how much CPU/RAM was in use at the final measurement point. These are snapshots, not averages over the full simulation, so use them as end-state context.
+  - **Average CPU utilization / average RAM utilization:** mean host utilization from samples collected once per simulated second over the full run. `resource_sample_count` shows how many time samples were collected; these are not final snapshots.
   - **Cloud energy estimate:** the simulator's estimated cloud-device energy. Lower means less estimated cloud energy for that run.
   - **AI fallback decisions:** how many AI placement requests used the heuristic instead. Zero means no fallback was recorded; fewer fallbacks do not by themselves mean better placement quality.
 
@@ -177,7 +177,7 @@ Analyze a batch and generate summary CSVs and PNG charts:
   --output results\experiment-run-2\analysis
 ```
 
-The analysis output includes completion time, deadline satisfaction, network monitor usage, CPU/RAM snapshots, decision overhead, end-to-end estimate, fallback chart, and an AI decision audit when AI decisions are present.
+The analysis output includes completion time, deadline satisfaction, network monitor usage, CPU/RAM run averages, decision overhead, end-to-end estimate, fallback chart, and an AI decision audit when AI decisions are present.
 
 ## 8. Find and read the output
 
@@ -192,7 +192,7 @@ Important interpretation notes:
 
 - Workloads are recurring tuple flows grouped into four task classes; `completed_tasks` counts completed tuple instances, not just four unique task definitions.
 - Deadline satisfaction is calculated over completed instances; pending work at simulation stop is not included in its denominator.
-- CPU and RAM utilization are samples at simulation stop, not averages over the whole run.
+- CPU and RAM utilization are sampled once per simulated second and averaged across the hosts and run. The sample count is recorded in `resource_sample_count`; these values are temporal averages, not stop-time snapshots.
 - The iFogSim network monitor values are simulator monitor units derived from latency and tuple size, not literal packet bytes.
 - If an AI run records `local-heuristic` or has `fallback=true`, it did not use a valid Gemini choice for that decision. Do not present fallback results as measured LLM performance.
 - Trust, availability, and sensitive-task eligibility are simulated placement constraints; this project does not simulate TLS, firewalls, or packet attacks.

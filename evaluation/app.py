@@ -28,8 +28,8 @@ METRICS = {
     "avg_completion_ms": "Average completion time (ms)",
     "deadline_satisfaction_pct": "Deadline satisfaction (%)",
     "network_monitor_units_per_s": "Network monitor units per second",
-    "avg_cpu_utilization": "CPU utilization at simulation stop",
-    "avg_ram_utilization": "RAM utilization at simulation stop",
+    "avg_cpu_utilization": "Average CPU utilization over the run",
+    "avg_ram_utilization": "Average RAM utilization over the run",
     "cloud_energy": "Cloud energy estimate",
     "fallback_count": "AI fallback decisions",
 }

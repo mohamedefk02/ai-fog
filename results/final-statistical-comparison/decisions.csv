@@ -1,0 +1,109 @@
+strategy,scenario,run,seed,task,valid_actions,selected_node,reason,model,response_ms,response_valid,fallback
+"cloud","baseline",1,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",1,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",1,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",1,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","baseline",2,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",2,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",2,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",2,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","baseline",3,42,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",3,42,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",3,42,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",3,42,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","baseline",4,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",4,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",4,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",4,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","baseline",5,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",5,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",5,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",5,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","baseline",6,43,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",6,43,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",6,43,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",6,43,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","baseline",7,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",7,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",7,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","baseline",7,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","baseline",8,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",8,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",8,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","baseline",8,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","baseline",9,44,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",9,44,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",9,44,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","baseline",9,44,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","congested",10,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",10,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",10,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",10,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","congested",11,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",11,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",11,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",11,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","congested",12,42,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",12,42,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",12,42,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",12,42,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","congested",13,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",13,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",13,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",13,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","congested",14,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",14,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",14,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",14,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","congested",15,43,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",15,43,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",15,43,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",15,43,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","congested",16,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",16,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",16,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","congested",16,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","congested",17,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",17,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",17,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","congested",17,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","congested",18,44,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",18,44,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",18,44,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","congested",18,44,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","untrusted-b",19,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",19,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",19,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",19,42,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","untrusted-b",20,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",20,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",20,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",20,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","untrusted-b",21,42,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",21,42,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",21,42,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",21,42,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","untrusted-b",22,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",22,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",22,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",22,43,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","untrusted-b",23,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",23,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",23,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",23,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","untrusted-b",24,43,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",24,43,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",24,43,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",24,43,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"cloud","untrusted-b",25,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",25,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",25,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"cloud","untrusted-b",25,44,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true,false
+"heuristic","untrusted-b",26,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",26,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",26,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true,false
+"heuristic","untrusted-b",26,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true,false
+"ai","untrusted-b",27,44,"small","cloud|fog-a|fog-b|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",27,44,"compute","cloud|fog-a|fog-b|defer","fog-b","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",27,44,"deadline","cloud|fog-a|defer","fog-a","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true
+"ai","untrusted-b",27,44,"data","cloud|fog-a|defer","cloud","AI fallback (local-heuristic): GEMINI_API_KEY is not configured","local-heuristic",0.000,false,true

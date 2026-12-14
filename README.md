@@ -69,7 +69,7 @@ Copy-Item .env.example .env
 python -m streamlit run evaluation\app.py
 ```
 
-The dashboard loads `.env` without displaying its values and passes the environment to the Java process. Existing shell variables take precedence. Keep `.env` private; it is listed in `.gitignore`. For direct Java runs outside the dashboard, set `GEMINI_API_KEY` in that shell because `run.ps1` does not load `.env`. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. A live baseline smoke run succeeded with four valid Gemini choices; see the technical report for its measured response times. This single run is integration evidence, not sufficient evidence of a general AI performance improvement.
+The dashboard loads `.env` without displaying its values and passes the environment to the Java process. Existing shell variables take precedence. Keep `.env` private; it is listed in `.gitignore`. `scripts/run.ps1` also reads `.env` for direct command-line runs when the variables are not already set in the shell. The adapter uses Google's Decisions API and validates the returned `choice` against the filtered valid-action list. Network failures, malformed replies, and unknown choices take the deterministic fallback. A live baseline smoke run succeeded with four valid Gemini choices; see the technical report for its measured response times. This single run is integration evidence, not sufficient evidence of a general AI performance improvement.
 
 ## Experiments and analysis
 
@@ -89,7 +89,7 @@ Each simulation runs in its own JVM. Seeds vary the task arrival jitter; each st
 - `completed_tasks` counts completed workload tuple instances delivered to an associated actuator, not the four module definitions.
 - Completion time begins at sensor emission and ends at actuator delivery. Deadline satisfaction is computed over completed instances; tasks still pending at the simulation stop are not in that denominator.
 - `network_monitor_units_raw` and its per-second value come from iFogSim's `NetworkUsageMonitor` (CloudSim's latency × tuple-size monitor units), not a packet-level byte counter. Do not interpret it as literal bytes transferred.
-- CPU and RAM utilization are mean host utilization samples at simulation stop, not time averages. Cloud energy is the CloudSim/iFogSim device energy estimate.
+- CPU and RAM utilization are 1-second samples averaged across all hosts and the full simulation. The CSV records the sample count. Cloud energy is the CloudSim/iFogSim device energy estimate.
 - Decision response time measures the AI call when configured. `decision_overhead_ms` is mean decision latency over decision attempts; `end_to_end_avg_ms` adds it to mean task completion latency as a simple overhead estimate.
 - Changing Fog B uplink latency and bandwidth is applied at simulation seconds 60 and 80. `congested` and `high-latency` use the larger congestion profile. This does not emulate packet queues or TCP congestion control.
 - If the API key is absent, AI strategy uses a clearly recorded heuristic fallback. Those runs test the integration/fallback path, not whether an LLM improves placement.
@@ -115,12 +115,13 @@ The specification's **Jev** name is ambiguous. The public service at [jev-ai.org
 - `src/main/java/edu/ai_fog/simulation`: topology, workload, placement integration, network profile, metrics.
 - `scripts`: build, single-run, and repeated-experiment PowerShell entry points.
 - `evaluation/analyze.py`: CSV summaries and comparison charts.
+- `scripts/test.ps1`: automated decision-policy checks (17 assertions).
 - `evaluation/app.py`: local interactive Streamlit dashboard.
 - `docs`: technical report and requirements traceability.
 - `results/experiment`: generated results; do not hand-edit result CSVs.
 
 ## Known limitations
 
-Module placement represents a workload class, while each sensor emits repeated tuple instances. Candidate resource capacity is reserved per placed module before simulation; the prototype does not implement runtime migration or per-tuple rescheduling. Estimated completion time is a stated approximation using tuple CPU length, configured module MIPS, link latency, and data size/bandwidth. Actual completion timing is measured separately in simulation. The Gemini adapter compiles and its validation/fallback path is testable locally, but live API behavior requires a valid account/key and current Google API access.
+Module placement represents a workload class, while each sensor emits repeated tuple instances. Candidate resource capacity is reserved per placed module before simulation; the prototype does not implement runtime migration or per-tuple rescheduling. Estimated completion time is a stated approximation using tuple CPU length, configured module MIPS, link latency, and data size/bandwidth. Actual completion timing is measured separately in simulation. The Gemini adapter has been exercised with live API calls; model comparisons in `results/live-ai-final` are separate from the 27-run fallback batch in `results/final-statistical-comparison`.
 
 See [the technical report](docs/TECHNICAL_REPORT.md) for methodology, current batch output, the live Gemini smoke run, interpretation, and limitations; [the traceability checklist](docs/TRACEABILITY.md) maps requirements to implementation and evidence.

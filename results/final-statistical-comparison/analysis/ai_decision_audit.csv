@@ -1,0 +1,4 @@
+scenario,model,decisions,invalid_responses,fallbacks,mean_response_ms
+baseline,local-heuristic,12,12,12,0.0
+congested,local-heuristic,12,12,12,0.0
+untrusted-b,local-heuristic,12,12,12,0.0

@@ -32,35 +32,50 @@ The estimate uses `latency + (data_bytes / bandwidth_bytes_per_second) + (tuple_
 
 The provider-neutral `DecisionEngine` boundary currently has a Google Gemini Decision 1 implementation. It requests a `choice` answer from Google's Decisions API and checks the answer against the exact valid-action list. Credentials are read from `GEMINI_API_KEY`; they are not stored in source or CSV output. See Google's [API documentation](https://aistudio.google.com/docs/decisions-api). Jev was investigated using its public [API docs](https://jev-ai.org/docs/); the project does not claim an affiliation and has no Jev adapter.
 
-The 27-run comparison batch was executed without `GEMINI_API_KEY`, so its `ai` rows exercised the missing-credential fallback. Those rows are useful for testing safety and reproducibility but are not an LLM performance result.
+The main 27-run comparison batch used a controlled local heuristic fallback for every AI decision. Those rows verify fallback behavior and reproducibility but are not an LLM performance result. A separate live batch compares cloud-only, heuristic, and Gemini for three seeds in both `congested` and `untrusted-b`.
 
 ## Measures and analysis
 
-`metrics.csv` contains completion count and latency, deadline satisfaction, iFogSim network monitor usage, stop-time host CPU/RAM samples, cloud energy, decision overhead, end-to-end latency estimate, deferrals, eligibility violations, module placement, and fallback count. `decisions.csv` captures allowed actions and AI audit details. `network_conditions.csv` records profile changes.
+`metrics.csv` contains completion count and latency, deadline satisfaction, iFogSim network monitor usage, host CPU/RAM time averages from one-second samples, cloud energy, decision overhead, end-to-end latency estimate, deferrals, eligibility violations, module placement, and fallback count. `decisions.csv` captures allowed actions and AI audit details. `network_conditions.csv` records profile changes.
 
-The iFogSim network monitor reports latency × tuple-size units; its output is not literal wire bytes. CPU/RAM are snapshots at simulation stop, not temporal averages. Completion counts are repeated workload tuple instances rather than unique module types. Deadline satisfaction uses completed instances only, so pending tasks are not counted as misses; this limitation should be considered when interpreting the percentage.
+The iFogSim network monitor reports latency × tuple-size units; its output is not literal wire bytes. CPU/RAM are means of 1-second host samples over the simulated run (179 samples per run), not stop-time snapshots. Completion counts are repeated workload tuple instances rather than unique module types. Deadline satisfaction uses completed instances only, so pending tasks are not counted as misses; this limitation should be considered when interpreting the percentage.
 
 Run `scripts/run-experiments.ps1` for three strategies × three scenarios × three fixed seeds and then `python evaluation/analyze.py`. The script computes per-scenario strategy summaries and emits charts. Extend scenario/seed parameters for a stronger study. Do not edit measured CSVs manually.
 
 ## Current results
 
-The default batch completed 27 runs: three strategies × three seeds × three scenarios (`baseline`, `congested`, `untrusted-b`). The table shows mean and sample standard deviation across three runs. AI rows are the local heuristic fallback because no provider credential was configured; they duplicate heuristic placements. These are baseline simulation results and do not demonstrate an LLM advantage.
+The main fallback batch completed 27 runs: three strategies × three seeds × three scenarios (`baseline`, `congested`, `untrusted-b`). The table shows mean and sample standard deviation across three runs. AI rows are the local heuristic fallback because the experiment used `-ForceAiFallback` to disable external calls; they duplicate heuristic placements. These are baseline simulation results and do not demonstrate an LLM advantage.
 
-| Scenario | Strategy | Completion ms, mean ± SD | Deadline satisfaction %, mean ± SD | Network monitor units/s, mean |
-|---|---|---:|---:|---:|
-| baseline | cloud | 3,584 ± 492 | 81.46 ± 3.44 | 1,194.47 |
-| baseline | heuristic | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 |
-| baseline | AI fallback | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 |
-| congested | cloud | 7,631 ± 348 | 74.93 ± 3.88 | 3,119.62 |
-| congested | heuristic | 5,419 ± 335 | 78.76 ± 9.87 | 3,023.78 |
-| congested | AI fallback | 5,419 ± 335 | 78.76 ± 9.87 | 3,023.78 |
-| untrusted-b | cloud | 3,584 ± 492 | 81.46 ± 3.44 | 1,194.47 |
-| untrusted-b | heuristic | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 |
-| untrusted-b | AI fallback | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 |
+| Scenario | Strategy | Completion ms, mean ± SD | Deadline satisfaction %, mean ± SD | Network monitor units/s, mean | Mean CPU % | Mean RAM % |
+|---|---|---:|---:|---:|---:|---:|
+| baseline | cloud | 3,584 ± 492 | 81.46 ± 3.44 | 1,194.47 | 23.46 | 3.65 |
+| baseline | heuristic | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 | 63.94 | 26.04 |
+| baseline | AI fallback | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 | 63.94 | 26.04 |
+| congested | cloud | 7,631 ± 348 | 74.93 ± 3.88 | 3,119.62 | 23.46 | 3.65 |
+| congested | heuristic | 5,419 ± 335 | 78.76 ± 9.87 | 3,023.78 | 57.67 | 26.04 |
+| congested | AI fallback | 5,419 ± 335 | 78.76 ± 9.87 | 3,023.78 | 57.67 | 26.04 |
+| untrusted-b | cloud | 3,584 ± 492 | 81.46 ± 3.44 | 1,194.47 | 23.46 | 3.65 |
+| untrusted-b | heuristic | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 | 63.94 | 26.04 |
+| untrusted-b | AI fallback | 3,032 ± 234 | 86.44 ± 10.14 | 1,146.00 | 63.94 | 26.04 |
 
-The heuristic improves these workload outcomes over cloud-only in the tested cases, while the fallback behaves identically by design. Each `ai` run recorded four fallbacks, one for each workload class. In the untrusted scenario the sensitive data flow's valid actions omit Fog B; in the no-feasible validation all four tasks explicitly defer. Results and charts are under `results/experiment` and `results/experiment/analysis`; the no-feasible smoke check is under `results/validation`.
+The recorded static module placement was `{cloud:4}` for cloud-only and `{fog-a:2;fog-b:1;cloud:1}` for heuristic and AI fallback. These are workload-class module counts at startup, not counts of all tuple instances or a dynamic load-balancing measure. The heuristic improves these workload outcomes over cloud-only in the tested cases, while the fallback behaves identically by design. Each `ai` run recorded four fallbacks, one for each workload class. In the untrusted scenario the sensitive data flow's valid actions omit Fog B; in the no-feasible validation all four tasks explicitly defer. The verified main-batch metrics are in `results/final-statistical-comparison/metrics.csv`, with charts in `results/final-statistical-comparison/analysis`; the no-feasible check is under `results/validation`. CPU/RAM values below are mean host utilization over the run, based on 179 one-second samples per simulation.
 
-A separate live Gemini smoke run was then completed for `ai / baseline / seed 42`. All four API choices were accepted as valid, with no fallback. Gemini selected Fog A for the small and deadline-sensitive classes, Fog B for the compute-intensive class, and the cloud for the sensitive-data class; these matched the heuristic choices in the paired baseline run. Measured request latencies were **899.183, 379.804, 402.644, and 413.400 ms**, respectively, with a four-decision mean of **523.758 ms**. The simulated mean tuple completion time was 3,273.562 ms; adding mean decision latency gives the recorded end-to-end estimate of 3,797.319 ms. This confirms the live API and response validation path works. It is one run with four workload-class decisions and does not establish an average AI advantage.
+A separate live Gemini baseline smoke run was completed for `ai / baseline / seed 42`. All four API choices were accepted as valid, with no fallback. Gemini selected Fog A for the small and deadline-sensitive classes, Fog B for the compute-intensive class, and the cloud for the sensitive-data class; these matched the heuristic choices in the paired baseline run. Measured request latencies were **899.183, 379.804, 402.644, and 413.400 ms**, respectively, with a four-decision mean of **523.758 ms**. The simulated mean tuple completion time was 3,273.562 ms; adding mean decision latency gives the recorded end-to-end estimate of 3,797.319 ms. This confirms the live API and response validation path works for this baseline case; the extracted evidence is kept in `results/live-gemini-baseline`. It is reported separately and does not establish a general AI advantage.
+
+
+
+A further **matched live comparison** used the same three strategies and seeds 42–44 in `congested` and `untrusted-b` (18 simulation runs). Gemini produced 24 valid decisions with no fallback; each selected destination matched the heuristic. Mean completion/deadline/network results therefore match the heuristic:
+
+| Scenario | Strategy | Completion ms | Deadline % | Network units/s | Mean decision ms | End-to-end estimate ms |
+|---|---|---:|---:|---:|---:|---:|
+| congested | cloud | 7,631.006 | 74.928 | 3,119.616 | 0 | 7,631.006 |
+| congested | heuristic | 5,419.255 | 78.762 | 3,023.777 | 0 | 5,419.255 |
+| congested | Gemini | 5,419.255 | 78.762 | 3,023.777 | 518.137 | 5,937.393 |
+| untrusted-b | cloud | 3,584.452 | 81.458 | 1,194.469 | 0 | 3,584.452 |
+| untrusted-b | heuristic | 3,032.294 | 86.435 | 1,145.999 | 0 | 3,032.294 |
+| untrusted-b | Gemini | 3,032.294 | 86.435 | 1,145.999 | 537.058 | 3,569.353 |
+
+Across all 24 live Gemini choices, average response time was 527.598 ms. Detailed records are in `results/live-ai-final`. The model integration is validated, but no placement or simulated performance improvement over the heuristic was observed; the API decision overhead increases the estimated end-to-end time.
 
 ## Security and deployment boundary
 
@@ -72,5 +87,5 @@ Simulated policy security consists of trusted/untrusted eligibility and availabi
 - Capacity is reserved at module placement; modeled task arrivals do not decrement the candidate CPU/RAM state dynamically.
 - Fog B's runtime congestion changes network behavior in iFogSim, while the initial placement estimate uses the initial link profile.
 - Estimated latency/bandwidth and iFogSim network monitor units are abstractions.
-- A valid external provider key and account are required to evaluate LLM decisions and measure real API latency.
+- A valid external provider key and account are required for live comparisons; the matched Gemini runs found no advantage over the heuristic.
 - Increase repetitions and include confidence intervals before drawing research-grade conclusions.

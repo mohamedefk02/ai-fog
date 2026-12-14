@@ -64,6 +64,7 @@ public final class AiFogSimulation {
         app.setUserId(broker.getId());
 
         List<FogDevice> devices = createDevices(scenario);
+        new ResourceMetricsSampler(devices, 1.0);
         List<Sensor> sensors = new ArrayList<>();
         List<Actuator> actuators = new ArrayList<>();
         addTaskEndpoints(tasks, broker.getId(), appId, devices, sensors, actuators);
