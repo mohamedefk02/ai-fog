@@ -16,5 +16,5 @@ public interface DecisionEngine {
                      boolean available) { }
 
     record DecisionResult(String selectedNode, String reason, String model,
-                          double responseTimeMs, boolean valid, boolean fallback) { }
+                          double responseTimeMs, boolean valid) { }
 }

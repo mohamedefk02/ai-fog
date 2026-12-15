@@ -60,8 +60,8 @@ public final class SimulationMetrics {
             PLACED_MODULES.merge(result.selectedNode(), 1, Integer::sum);
             PLACED_MIPS.merge(result.selectedNode(), (double) task.moduleMips(), Double::sum);
         }
-        System.out.printf("DECISION task=%s selected=%s model=%s valid=%s fallback=%s response_ms=%.3f reason=%s%n",
-                task.id(), result.selectedNode(), result.model(), result.valid(), result.fallback(),
+        System.out.printf("DECISION task=%s selected=%s model=%s valid=%s response_ms=%.3f reason=%s%n",
+                task.id(), result.selectedNode(), result.model(), result.valid(),
                 result.responseTimeMs(), result.reason().replace('\n', ' '));
     }
 
@@ -106,7 +106,7 @@ public final class SimulationMetrics {
         Path file = output.resolve("decisions.csv");
         boolean header = !Files.exists(file) || Files.size(file) == 0;
         StringBuilder b = new StringBuilder();
-        if (header) b.append("strategy,scenario,run,seed,task,valid_actions,selected_node,reason,model,response_ms,response_valid,fallback\n");
+        if (header) b.append("strategy,scenario,run,seed,task,valid_actions,selected_node,reason,model,response_ms,response_valid\n");
         for (DecisionRow row : DECISIONS) {
             DecisionEngine.DecisionResult d = row.result;
             b.append(csv(strategy)).append(',').append(csv(scenario)).append(',').append(run).append(',')
@@ -114,7 +114,7 @@ public final class SimulationMetrics {
                     .append(csv(row.actions)).append(',').append(csv(d.selectedNode())).append(',')
                     .append(csv(d.reason())).append(',').append(csv(d.model())).append(',')
                     .append(String.format(java.util.Locale.ROOT, "%.3f", d.responseTimeMs())).append(',')
-                    .append(d.valid()).append(',').append(d.fallback()).append('\n');
+                    .append(d.valid()).append('\n');
         }
         Files.writeString(file, b, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
@@ -134,7 +134,7 @@ public final class SimulationMetrics {
         Path file = output.resolve("metrics.csv");
         boolean header = !Files.exists(file) || Files.size(file) == 0;
         StringBuilder b = new StringBuilder();
-        if (header) b.append("strategy,scenario,run,seed,completed_tasks,deadline_satisfaction_pct,avg_completion_ms,network_monitor_units_per_s,network_monitor_units_raw,avg_cpu_utilization,avg_ram_utilization,resource_sample_count,cloud_energy,decision_overhead_ms,end_to_end_avg_ms,deferred_tasks,constraint_violations,placed_modules,placed_mips_by_node,fallback_count,simulation_stop_s\n");
+        if (header) b.append("strategy,scenario,run,seed,completed_tasks,deadline_satisfaction_pct,avg_completion_ms,network_monitor_units_per_s,network_monitor_units_raw,avg_cpu_utilization,avg_ram_utilization,resource_sample_count,cloud_energy,decision_overhead_ms,end_to_end_avg_ms,deferred_tasks,constraint_violations,placed_modules,placed_mips_by_node,simulation_stop_s\n");
         int completed = COMPLETIONS.values().stream().mapToInt(c -> c.count).sum();
         int onTime = COMPLETIONS.values().stream().mapToInt(c -> c.onTime).sum();
         double completionTotal = COMPLETIONS.values().stream().mapToDouble(c -> c.totalMs).sum();
@@ -150,7 +150,6 @@ public final class SimulationMetrics {
         double decisionMs = DECISIONS.stream().mapToDouble(d -> d.result.responseTimeMs()).sum();
         double overheadPerTask = DECISIONS.isEmpty() ? 0 : decisionMs / DECISIONS.size();
         long deferred = DECISIONS.stream().filter(d -> "defer".equals(d.result.selectedNode())).count();
-        long fallbacks = DECISIONS.stream().filter(d -> d.result.fallback()).count();
         double networkRaw = NetworkUsageMonitor.getNetworkUsage();
         double simTime = simulationEndSeconds;
         b.append(csv(strategy)).append(',').append(csv(scenario)).append(',').append(run).append(',').append(seed).append(',')
@@ -166,7 +165,7 @@ public final class SimulationMetrics {
                 .append(String.format(java.util.Locale.ROOT, "%.4f", avgCompletion + overheadPerTask)).append(',')
                 .append(deferred).append(',').append(constraintViolations).append(',')
                 .append(csv(mapJson(PLACED_MODULES))).append(',').append(csv(mapJson(PLACED_MIPS))).append(',')
-                .append(fallbacks).append(',').append(String.format(java.util.Locale.ROOT, "%.4f", simTime)).append('\n');
+                .append(String.format(java.util.Locale.ROOT, "%.4f", simTime)).append('\n');
         Files.writeString(file, b, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 

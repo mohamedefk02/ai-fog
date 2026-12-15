@@ -1,9 +1,14 @@
 package edu.ai_fog.simulation;
 
+import edu.ai_fog.decision.AiDecisionException;
 import edu.ai_fog.decision.DecisionEngine;
 import edu.ai_fog.decision.GeminiDecisionEngine;
+import edu.ai_fog.decision.GeminiGlobalDecisionEngine;
+import edu.ai_fog.decision.GlobalDecisionEngine;
+import edu.ai_fog.decision.GlobalPlanner;
 import edu.ai_fog.decision.PlacementAdvisor;
 import edu.ai_fog.security.SecureDecisionEngineClient;
+import edu.ai_fog.security.SecureGlobalDecisionEngineClient;
 import org.fog.application.AppModule;
 import org.fog.application.Application;
 import org.fog.entities.FogDevice;
@@ -21,6 +26,7 @@ public final class TaskPlacementPolicy extends ModulePlacement {
     private final String scenario;
     private final List<TaskProfile> profiles;
     private final PlacementAdvisor advisor;
+    private final GlobalDecisionEngine globalEngine;
     private final Map<String, FogDevice> devicesByName = new LinkedHashMap<>();
     private final Map<Integer, FogDevice> devicesById = new HashMap<>();
     private final Map<String, Double> reservedMips = new HashMap<>();
@@ -34,9 +40,14 @@ public final class TaskPlacementPolicy extends ModulePlacement {
         this.profiles = profiles;
         String apiKey = System.getenv("GEMINI_API_KEY");
         String model = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-decision-1");
-        DecisionEngine engine = "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY"))
-                ? new SecureDecisionEngineClient() : new GeminiDecisionEngine(apiKey, model);
+        boolean secure = "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY"));
+        DecisionEngine engine = secure ? new SecureDecisionEngineClient()
+                : new GeminiDecisionEngine(apiKey, model);
         this.advisor = new PlacementAdvisor(engine);
+        this.globalEngine = "ai-global".equals(strategy)
+                ? (secure ? new SecureGlobalDecisionEngineClient()
+                        : new GeminiGlobalDecisionEngine(apiKey, model))
+                : null;
         setFogDevices(devices);
         setApplication(application);
         setModuleToDeviceMap(new HashMap<>());
@@ -54,20 +65,18 @@ public final class TaskPlacementPolicy extends ModulePlacement {
 
     @Override
     protected void mapModules() {
+        if (isGlobalStrategy(strategy)) {
+            mapModulesGlobally();
+            return;
+        }
         for (AppModule module : getApplication().getModules()) {
-            TaskProfile task = profiles.stream().filter(p -> p.module().equals(module.getName()))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("No task profile for " + module.getName()));
+            TaskProfile task = profileFor(module);
             FogDevice source = devicesByName.get(task.sourceNode());
             DecisionEngine.TaskState taskState = new DecisionEngine.TaskState(task.id(), task.tupleCpuLength(),
                     task.moduleMips(), task.ramMb(), task.inputBytes(), task.deadlineMs(), task.sensitive(), task.sourceNode());
             List<DecisionEngine.Candidate> candidates = candidateStates(task, source);
-            List<DecisionEngine.Candidate> feasible = candidates.stream()
-                    .filter(c -> c.available() && (!task.sensitive() || c.trusted())
-                            && c.availableMips() >= task.moduleMips() && c.availableRamMb() >= task.ramMb()
-                            && c.estimatedCompletionMs() <= task.deadlineMs()).toList();
-            List<String> validActions = new ArrayList<>();
-            feasible.forEach(c -> validActions.add(c.id()));
-            validActions.add(PlacementAdvisor.DEFER);
+            List<DecisionEngine.Candidate> feasible = feasible(candidates, task);
+            List<String> validActions = actions(feasible);
 
             DecisionEngine.DecisionResult result = advisor.decide(strategy, taskState, candidates);
             FogDevice destination = devicesByName.get(result.selectedNode());
@@ -81,6 +90,111 @@ public final class TaskPlacementPolicy extends ModulePlacement {
             }
             SimulationMetrics.decision(task, feasible, validActions, result);
         }
+    }
+
+    private void mapModulesGlobally() {
+        List<AppModule> modules = getApplication().getModules();
+        Map<String, TaskProfile> profileByModule = new LinkedHashMap<>();
+        Map<String, List<DecisionEngine.Candidate>> feasibleByTask = new LinkedHashMap<>();
+        Map<String, List<String>> actionsByTask = new LinkedHashMap<>();
+        Map<String, GlobalPlanner.Node> nodes = new LinkedHashMap<>();
+        for (FogDevice device : getFogDevices()) {
+            NodeConfig config = NodeConfig.forName(device.getName(), scenario);
+            nodes.put(device.getName(), new GlobalPlanner.Node(device.getName(),
+                    device.getHost().getTotalMips(),
+                    device.getHost().getRamProvisioner().getRam(),
+                    config.trusted(), config.available()));
+        }
+        List<GlobalPlanner.Task> tasks = new ArrayList<>();
+        for (AppModule module : modules) {
+            TaskProfile task = profileFor(module);
+            FogDevice source = devicesByName.get(task.sourceNode());
+            List<DecisionEngine.Candidate> candidates = candidateStates(task, source);
+            List<DecisionEngine.Candidate> feasible = feasible(candidates, task);
+            profileByModule.put(module.getName(), task);
+            feasibleByTask.put(task.id(), feasible);
+            actionsByTask.put(task.id(), actions(feasible));
+            tasks.add(new GlobalPlanner.Task(task.id(), task.sourceNode(), task.moduleMips(),
+                    task.ramMb(), task.deadlineMs(), task.sensitive(), 1.0, candidates));
+        }
+
+        GlobalPlanner planner = new GlobalPlanner(nodes, tasks);
+        String reason;
+        String model;
+        double responseMs = 0;
+        Map<String, String> assignment;
+        if ("oracle".equals(strategy)) {
+            GlobalPlanner.Plan plan = planner.oracle();
+            assignment = plan.assignment();
+            reason = "exhaustive static optimum";
+            model = "oracle";
+        } else if ("local-search".equals(strategy)) {
+            GlobalPlanner.Plan plan = planner.localSearch();
+            assignment = plan.assignment();
+            reason = "greedy plus local search";
+            model = "local-search";
+        } else {
+            GlobalDecisionEngine.Result result = globalEngine.choose(planner.problem());
+            if (result == null) {
+                throw new AiDecisionException("Global AI decision unavailable: no provider response");
+            }
+            if (!result.valid()) {
+                String detail = result.reason() == null || result.reason().isBlank()
+                        ? "invalid global response" : result.reason();
+                throw new AiDecisionException("Global AI decision unavailable: " + detail);
+            }
+            assignment = result.assignment();
+            if (assignment == null || !planner.valid(assignment)) {
+                throw new AiDecisionException(
+                        "Global AI decision unavailable: provider returned an infeasible assignment");
+            }
+            reason = result.reason();
+            model = result.model();
+            responseMs = result.responseTimeMs();
+        }
+
+        for (AppModule module : modules) {
+            TaskProfile task = profileByModule.get(module.getName());
+            String nodeId = assignment.get(task.id());
+            String selected = nodeId == null ? PlacementAdvisor.DEFER : nodeId;
+            DecisionEngine.DecisionResult result = new DecisionEngine.DecisionResult(
+                    selected, reason, model, responseMs, true);
+            FogDevice destination = devicesByName.get(selected);
+            if (destination != null) {
+                if (!createModuleInstanceOnDevice(module, destination)) {
+                    SimulationMetrics.violation();
+                } else {
+                    reservedMips.merge(destination.getName(), (double) task.moduleMips(), Double::sum);
+                    reservedRam.merge(destination.getName(), (long) task.ramMb(), Long::sum);
+                }
+            }
+            SimulationMetrics.decision(task, feasibleByTask.get(task.id()),
+                    actionsByTask.get(task.id()), result);
+        }
+    }
+
+    private TaskProfile profileFor(AppModule module) {
+        return profiles.stream().filter(p -> p.module().equals(module.getName()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("No task profile for " + module.getName()));
+    }
+
+    private static List<DecisionEngine.Candidate> feasible(List<DecisionEngine.Candidate> candidates,
+                                                           TaskProfile task) {
+        return candidates.stream()
+                .filter(c -> c.available() && (!task.sensitive() || c.trusted())
+                        && c.availableMips() >= task.moduleMips() && c.availableRamMb() >= task.ramMb()
+                        && c.estimatedCompletionMs() <= task.deadlineMs()).toList();
+    }
+
+    private static List<String> actions(List<DecisionEngine.Candidate> feasible) {
+        List<String> actions = new ArrayList<>();
+        feasible.forEach(c -> actions.add(c.id()));
+        actions.add(PlacementAdvisor.DEFER);
+        return actions;
+    }
+
+    private static boolean isGlobalStrategy(String strategy) {
+        return "oracle".equals(strategy) || "local-search".equals(strategy) || "ai-global".equals(strategy);
     }
 
     private List<DecisionEngine.Candidate> candidateStates(TaskProfile task, FogDevice source) {

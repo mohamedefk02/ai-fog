@@ -23,7 +23,7 @@ SCENARIOS = [
     "baseline", "high-latency", "scarce", "untrusted-b", "fog-a-down",
     "congested", "high-load", "no-feasible",
 ]
-STRATEGIES = ["cloud", "heuristic", "ai"]
+STRATEGIES = ["cloud", "heuristic", "local-search", "oracle", "ai", "ai-global"]
 METRICS = {
     "avg_completion_ms": "Average completion time (ms)",
     "deadline_satisfaction_pct": "Deadline satisfaction (%)",
@@ -31,7 +31,6 @@ METRICS = {
     "avg_cpu_utilization": "Average CPU utilization over the run",
     "avg_ram_utilization": "Average RAM utilization over the run",
     "cloud_energy": "Cloud energy estimate",
-    "fallback_count": "AI fallback decisions",
 }
 
 
@@ -93,14 +92,14 @@ with st.sidebar:
     selected_strategy = st.selectbox("Strategy", STRATEGIES, index=1, key="run_strategy")
     run_id = st.number_input("Run number", min_value=1, value=1, step=1, key="run_number")
     seed = st.number_input("Random seed", min_value=0, value=42, step=1, key="random_seed")
-    compare = st.checkbox("Run all three strategies with the same seed", value=False)
+    compare = st.checkbox("Run every strategy with the same seed (live AI calls included)", value=False)
     run_button = st.button("Run simulation", type="primary", width="stretch")
     build_button = st.button("Rebuild Java project", width="stretch")
 
     if os.environ.get("GEMINI_API_KEY"):
         st.success("Gemini key detected in the app environment")
     else:
-        st.info("No Gemini key detected. AI strategy will use its heuristic fallback.")
+        st.warning("No Gemini key detected. AI strategies require a key and will stop with an error; cloud, heuristic, local-search and oracle still work.")
     st.caption("The API key is never displayed or written to the results files.")
 
 
@@ -158,7 +157,7 @@ if METRICS_FILE.exists():
 
         display_columns = [
             "strategy", "scenario", "run", "seed", "completed_tasks",
-            "avg_completion_ms", "deadline_satisfaction_pct", "fallback_count",
+            "avg_completion_ms", "deadline_satisfaction_pct",
         ]
         display_columns = [column for column in display_columns if column in current.columns]
         st.dataframe(current[display_columns].sort_values(["run", "strategy"], ascending=False),

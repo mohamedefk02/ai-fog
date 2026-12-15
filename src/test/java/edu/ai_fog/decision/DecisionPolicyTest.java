@@ -3,7 +3,7 @@ package edu.ai_fog.decision;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dependency-free checks for eligibility, valid choices, defer, and fallback behavior. */
+/** Dependency-free checks for eligibility, valid choices, defer, and AI error behavior. */
 public final class DecisionPolicyTest {
     private static int assertions;
 
@@ -13,7 +13,7 @@ public final class DecisionPolicyTest {
         eligibilityRejectsInsufficientResourcesAndMissedDeadlines();
         sensitiveTasksRequireTrust();
         advisorFiltersBeforeCallingTheProvider();
-        advisorFallsBackOnAnInvalidProviderChoice();
+        advisorThrowsOnAnInvalidProviderChoice();
         advisorDefersWhenNoCandidateIsFeasible();
         advisorAcceptsAValidProviderChoice();
         System.out.println("PASS DecisionPolicyTest: " + assertions + " assertions");
@@ -45,14 +45,21 @@ public final class DecisionPolicyTest {
         check(engine.seenActions.equals(List.of("fog-a", PlacementAdvisor.DEFER)), "provider sees only valid actions plus defer");
     }
 
-    private static void advisorFallsBackOnAnInvalidProviderChoice() {
+    private static void advisorThrowsOnAnInvalidProviderChoice() {
         PlacementAdvisor advisor = new PlacementAdvisor(new FakeEngine("fog-b"));
-        DecisionEngine.DecisionResult result = advisor.decide("ai", task(true), List.of(
-                candidate("fog-a", 500, 256, 100, true, true),
-                candidate("fog-b", 500, 256, 10, false, true)));
-        check(result.selectedNode().equals("fog-a"), "invalid model action replaced by feasible heuristic choice");
-        check(result.fallback(), "invalid model action recorded as fallback");
-        check(!result.valid(), "invalid model response marked invalid");
+        boolean threw = false;
+        String message = "";
+        try {
+            advisor.decide("ai", task(true), List.of(
+                    candidate("fog-a", 500, 256, 100, true, true),
+                    candidate("fog-b", 500, 256, 10, false, true)));
+        } catch (AiDecisionException e) {
+            threw = true;
+            message = e.getMessage();
+        }
+        check(threw, "invalid model action aborts the AI run instead of falling back");
+        check(message.contains("AI decision unavailable"), "error identifies the AI failure");
+        check(message.contains("fog-b"), "error identifies the rejected action");
     }
 
     private static void advisorDefersWhenNoCandidateIsFeasible() {
@@ -70,7 +77,7 @@ public final class DecisionPolicyTest {
                 candidate("fog-a", 500, 256, 100, true, true),
                 candidate("fog-b", 500, 256, 200, true, true)));
         check(result.selectedNode().equals("fog-b"), "valid AI choice is used");
-        check(!result.fallback(), "valid AI choice does not fallback");
+        check(result.reason().equals("test model"), "valid AI choice reason is preserved");
     }
 
     private static DecisionEngine.TaskState task(boolean sensitive) {
@@ -103,7 +110,7 @@ public final class DecisionPolicyTest {
             calls++;
             candidates.forEach(c -> seenCandidates.add(c.id()));
             seenActions = List.copyOf(validActions);
-            return new DecisionResult(response, "test model", "test-provider", 1, true, false);
+            return new DecisionResult(response, "test model", "test-provider", 1, true);
         }
     }
 }

@@ -1,5 +1,6 @@
 package edu.ai_fog.simulation;
 
+import edu.ai_fog.decision.AiDecisionException;
 import org.cloudbus.cloudsim.Host;
 import org.cloudbus.cloudsim.Log;
 import org.cloudbus.cloudsim.Pe;
@@ -44,8 +45,8 @@ public final class AiFogSimulation {
         String scenario = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "baseline";
         int run = args.length > 2 ? Integer.parseInt(args[2]) : 1;
         long seed = args.length > 3 ? Long.parseLong(args[3]) : 42L;
-        if (!List.of("cloud", "heuristic", "ai").contains(strategy))
-            throw new IllegalArgumentException("strategy must be cloud, heuristic or ai");
+        if (!List.of("cloud", "heuristic", "ai", "oracle", "local-search", "ai-global").contains(strategy))
+            throw new IllegalArgumentException("strategy must be cloud, heuristic, ai, oracle, local-search or ai-global");
         if (!List.of("baseline", "high-latency", "scarce", "untrusted-b", "fog-a-down", "congested", "high-load", "no-feasible").contains(scenario))
             throw new IllegalArgumentException("Unknown scenario: " + scenario);
 
@@ -73,14 +74,24 @@ public final class AiFogSimulation {
                 || "high-latency".equals(scenario));
         MetricsController controller = new MetricsController("ai-fog-controller",
                 devices, sensors, actuators, tasks);
-        TaskPlacementPolicy placement = new TaskPlacementPolicy(devices, app, tasks, strategy, scenario);
+        TaskPlacementPolicy placement;
+        try {
+            placement = new TaskPlacementPolicy(devices, app, tasks, strategy, scenario);
+        } catch (AiDecisionException e) {
+            System.err.println("ERROR: " + e.getMessage());
+            System.err.println("AI-only mode: no heuristic fallback is applied; simulation aborted.");
+            System.exit(2);
+            return;
+        }
         controller.submitApplication(app, 0, placement);
         TimeKeeper.getInstance().setSimulationStartTime(System.currentTimeMillis());
         CloudSim.terminateSimulation(Config.MAX_SIMULATION_TIME);
 
+        boolean aiStrategy = "ai".equals(strategy) || "ai-global".equals(strategy);
         System.out.printf("RUN strategy=%s scenario=%s run=%d seed=%d tasks=%d api=%s%n",
                 strategy, scenario, run, seed, tasks.size(),
-                "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY")) ? "secure-gateway"
+                !aiStrategy ? "none"
+                        : "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY")) ? "secure-gateway"
                         : System.getenv().containsKey("GEMINI_API_KEY") ? "configured-direct" : "not-configured");
         double simulationEnd = CloudSim.startSimulation();
         SimulationMetrics.write(devices, tasks, simulationEnd);

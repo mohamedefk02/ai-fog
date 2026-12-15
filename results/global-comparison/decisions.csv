@@ -1,0 +1,361 @@
+strategy,scenario,run,seed,task,valid_actions,selected_node,reason,model,response_ms,response_valid
+"cloud","baseline",1,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",1,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",1,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",1,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","baseline",2,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",2,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",2,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",2,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","baseline",3,42,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",3,42,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","baseline",3,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",3,42,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","baseline",4,42,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",4,42,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",4,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",4,42,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","baseline",5,42,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1480.820,true
+"ai-global","baseline",5,42,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1480.820,true
+"ai-global","baseline",5,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1480.820,true
+"ai-global","baseline",5,42,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1480.820,true
+"cloud","baseline",6,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",6,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",6,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",6,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","baseline",7,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",7,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",7,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",7,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","baseline",8,43,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",8,43,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","baseline",8,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",8,43,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","baseline",9,43,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",9,43,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",9,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",9,43,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","baseline",10,43,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1688.171,true
+"ai-global","baseline",10,43,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1688.171,true
+"ai-global","baseline",10,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1688.171,true
+"ai-global","baseline",10,43,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1688.171,true
+"cloud","baseline",11,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",11,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",11,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","baseline",11,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","baseline",12,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",12,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",12,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","baseline",12,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","baseline",13,44,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",13,44,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","baseline",13,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","baseline",13,44,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","baseline",14,44,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",14,44,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",14,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","baseline",14,44,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","baseline",15,44,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1414.321,true
+"ai-global","baseline",15,44,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1414.321,true
+"ai-global","baseline",15,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1414.321,true
+"ai-global","baseline",15,44,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1414.321,true
+"cloud","congested",16,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",16,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",16,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",16,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","congested",17,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",17,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",17,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",17,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","congested",18,42,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",18,42,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","congested",18,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",18,42,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","congested",19,42,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",19,42,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",19,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",19,42,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","congested",20,42,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2196.719,true
+"ai-global","congested",20,42,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2196.719,true
+"ai-global","congested",20,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",2196.719,true
+"ai-global","congested",20,42,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",2196.719,true
+"cloud","congested",21,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",21,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",21,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",21,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","congested",22,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",22,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",22,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",22,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","congested",23,43,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",23,43,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","congested",23,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",23,43,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","congested",24,43,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",24,43,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",24,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",24,43,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","congested",25,43,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2737.238,true
+"ai-global","congested",25,43,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2737.238,true
+"ai-global","congested",25,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",2737.238,true
+"ai-global","congested",25,43,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",2737.238,true
+"cloud","congested",26,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",26,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",26,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","congested",26,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","congested",27,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",27,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",27,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","congested",27,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","congested",28,44,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",28,44,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","congested",28,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","congested",28,44,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","congested",29,44,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",29,44,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",29,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","congested",29,44,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","congested",30,44,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2219.699,true
+"ai-global","congested",30,44,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",2219.699,true
+"ai-global","congested",30,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",2219.699,true
+"ai-global","congested",30,44,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",2219.699,true
+"cloud","untrusted-b",31,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",31,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",31,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",31,42,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","untrusted-b",32,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",32,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",32,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",32,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","untrusted-b",33,42,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",33,42,"compute","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",33,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",33,42,"data","cloud|fog-a|defer","cloud","greedy plus local search","local-search",0.000,true
+"oracle","untrusted-b",34,42,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",34,42,"compute","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",34,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",34,42,"data","cloud|fog-a|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"ai-global","untrusted-b",35,42,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1912.497,true
+"ai-global","untrusted-b",35,42,"compute","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1912.497,true
+"ai-global","untrusted-b",35,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1912.497,true
+"ai-global","untrusted-b",35,42,"data","cloud|fog-a|defer","cloud","Gemini global placement choice","gemini-decision-1",1912.497,true
+"cloud","untrusted-b",36,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",36,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",36,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",36,43,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","untrusted-b",37,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",37,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",37,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",37,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","untrusted-b",38,43,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",38,43,"compute","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",38,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",38,43,"data","cloud|fog-a|defer","cloud","greedy plus local search","local-search",0.000,true
+"oracle","untrusted-b",39,43,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",39,43,"compute","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",39,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",39,43,"data","cloud|fog-a|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"ai-global","untrusted-b",40,43,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1766.444,true
+"ai-global","untrusted-b",40,43,"compute","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1766.444,true
+"ai-global","untrusted-b",40,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1766.444,true
+"ai-global","untrusted-b",40,43,"data","cloud|fog-a|defer","cloud","Gemini global placement choice","gemini-decision-1",1766.444,true
+"cloud","untrusted-b",41,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",41,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",41,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","untrusted-b",41,44,"data","cloud|fog-a|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","untrusted-b",42,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",42,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",42,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","untrusted-b",42,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","untrusted-b",43,44,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",43,44,"compute","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",43,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","untrusted-b",43,44,"data","cloud|fog-a|defer","cloud","greedy plus local search","local-search",0.000,true
+"oracle","untrusted-b",44,44,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",44,44,"compute","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",44,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","untrusted-b",44,44,"data","cloud|fog-a|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"ai-global","untrusted-b",45,44,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1802.776,true
+"ai-global","untrusted-b",45,44,"compute","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1802.776,true
+"ai-global","untrusted-b",45,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1802.776,true
+"ai-global","untrusted-b",45,44,"data","cloud|fog-a|defer","cloud","Gemini global placement choice","gemini-decision-1",1802.776,true
+"cloud","high-load",46,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",46,42,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",46,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",46,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","high-load",47,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",47,42,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",47,42,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",47,42,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","high-load",48,42,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",48,42,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","high-load",48,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",48,42,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","high-load",49,42,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",49,42,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",49,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",49,42,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","high-load",50,42,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1777.750,true
+"ai-global","high-load",50,42,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1777.750,true
+"ai-global","high-load",50,42,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1777.750,true
+"ai-global","high-load",50,42,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1777.750,true
+"cloud","high-load",51,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",51,43,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",51,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",51,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","high-load",52,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",52,43,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",52,43,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",52,43,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","high-load",53,43,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",53,43,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","high-load",53,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",53,43,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","high-load",54,43,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",54,43,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",54,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",54,43,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","high-load",55,43,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1909.118,true
+"ai-global","high-load",55,43,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1909.118,true
+"ai-global","high-load",55,43,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1909.118,true
+"ai-global","high-load",55,43,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1909.118,true
+"cloud","high-load",56,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",56,44,"compute","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",56,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","high-load",56,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","high-load",57,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",57,44,"compute","cloud|fog-a|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",57,44,"deadline","cloud|fog-a|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","high-load",57,44,"data","cloud|fog-a|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","high-load",58,44,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",58,44,"compute","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","high-load",58,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","high-load",58,44,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","high-load",59,44,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",59,44,"compute","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",59,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","high-load",59,44,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","high-load",60,44,"small","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1996.070,true
+"ai-global","high-load",60,44,"compute","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1996.070,true
+"ai-global","high-load",60,44,"deadline","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1996.070,true
+"ai-global","high-load",60,44,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1996.070,true
+"cloud","scarce",61,42,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",61,42,"compute","cloud|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",61,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",61,42,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","scarce",62,42,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",62,42,"compute","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",62,42,"deadline","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",62,42,"data","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"local-search","scarce",63,42,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","scarce",63,42,"compute","cloud|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",63,42,"deadline","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",63,42,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","scarce",64,42,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",64,42,"compute","cloud|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",64,42,"deadline","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",64,42,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","scarce",65,42,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1810.832,true
+"ai-global","scarce",65,42,"compute","cloud|defer","cloud","Gemini global placement choice","gemini-decision-1",1810.832,true
+"ai-global","scarce",65,42,"deadline","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1810.832,true
+"ai-global","scarce",65,42,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1810.832,true
+"cloud","scarce",66,43,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",66,43,"compute","cloud|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",66,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",66,43,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","scarce",67,43,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",67,43,"compute","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",67,43,"deadline","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",67,43,"data","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"local-search","scarce",68,43,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","scarce",68,43,"compute","cloud|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",68,43,"deadline","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",68,43,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","scarce",69,43,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",69,43,"compute","cloud|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",69,43,"deadline","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",69,43,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","scarce",70,43,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1574.244,true
+"ai-global","scarce",70,43,"compute","cloud|defer","cloud","Gemini global placement choice","gemini-decision-1",1574.244,true
+"ai-global","scarce",70,43,"deadline","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1574.244,true
+"ai-global","scarce",70,43,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1574.244,true
+"cloud","scarce",71,44,"small","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",71,44,"compute","cloud|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",71,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","scarce",71,44,"data","cloud|fog-a|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","scarce",72,44,"small","cloud|fog-a|fog-b|defer","fog-a","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",72,44,"compute","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",72,44,"deadline","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","scarce",72,44,"data","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"local-search","scarce",73,44,"small","cloud|fog-a|fog-b|defer","fog-a","greedy plus local search","local-search",0.000,true
+"local-search","scarce",73,44,"compute","cloud|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",73,44,"deadline","cloud|fog-a|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","scarce",73,44,"data","cloud|fog-a|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","scarce",74,44,"small","cloud|fog-a|fog-b|defer","fog-a","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",74,44,"compute","cloud|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",74,44,"deadline","cloud|fog-a|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","scarce",74,44,"data","cloud|fog-a|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","scarce",75,44,"small","cloud|fog-a|fog-b|defer","fog-a","Gemini global placement choice","gemini-decision-1",1876.368,true
+"ai-global","scarce",75,44,"compute","cloud|defer","cloud","Gemini global placement choice","gemini-decision-1",1876.368,true
+"ai-global","scarce",75,44,"deadline","cloud|fog-a|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1876.368,true
+"ai-global","scarce",75,44,"data","cloud|fog-a|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1876.368,true
+"cloud","fog-a-down",76,42,"small","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",76,42,"compute","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",76,42,"deadline","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",76,42,"data","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","fog-a-down",77,42,"small","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",77,42,"compute","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",77,42,"deadline","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",77,42,"data","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","fog-a-down",78,42,"small","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",78,42,"compute","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",78,42,"deadline","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",78,42,"data","cloud|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","fog-a-down",79,42,"small","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",79,42,"compute","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",79,42,"deadline","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",79,42,"data","cloud|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","fog-a-down",80,42,"small","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1617.488,true
+"ai-global","fog-a-down",80,42,"compute","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1617.488,true
+"ai-global","fog-a-down",80,42,"deadline","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1617.488,true
+"ai-global","fog-a-down",80,42,"data","cloud|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1617.488,true
+"cloud","fog-a-down",81,43,"small","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",81,43,"compute","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",81,43,"deadline","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",81,43,"data","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","fog-a-down",82,43,"small","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",82,43,"compute","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",82,43,"deadline","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",82,43,"data","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","fog-a-down",83,43,"small","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",83,43,"compute","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",83,43,"deadline","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",83,43,"data","cloud|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","fog-a-down",84,43,"small","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",84,43,"compute","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",84,43,"deadline","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",84,43,"data","cloud|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","fog-a-down",85,43,"small","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1649.206,true
+"ai-global","fog-a-down",85,43,"compute","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1649.206,true
+"ai-global","fog-a-down",85,43,"deadline","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1649.206,true
+"ai-global","fog-a-down",85,43,"data","cloud|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1649.206,true
+"cloud","fog-a-down",86,44,"small","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",86,44,"compute","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",86,44,"deadline","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"cloud","fog-a-down",86,44,"data","cloud|fog-b|defer","cloud","Cloud-only baseline","cloud-only",0.000,true
+"heuristic","fog-a-down",87,44,"small","cloud|fog-b|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",87,44,"compute","cloud|fog-b|defer","fog-b","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",87,44,"deadline","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"heuristic","fog-a-down",87,44,"data","cloud|defer","cloud","lowest estimated completion time","heuristic",0.000,true
+"local-search","fog-a-down",88,44,"small","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",88,44,"compute","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",88,44,"deadline","cloud|fog-b|defer","cloud","greedy plus local search","local-search",0.000,true
+"local-search","fog-a-down",88,44,"data","cloud|fog-b|defer","fog-b","greedy plus local search","local-search",0.000,true
+"oracle","fog-a-down",89,44,"small","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",89,44,"compute","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",89,44,"deadline","cloud|fog-b|defer","cloud","exhaustive static optimum","oracle",0.000,true
+"oracle","fog-a-down",89,44,"data","cloud|fog-b|defer","fog-b","exhaustive static optimum","oracle",0.000,true
+"ai-global","fog-a-down",90,44,"small","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1663.121,true
+"ai-global","fog-a-down",90,44,"compute","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1663.121,true
+"ai-global","fog-a-down",90,44,"deadline","cloud|fog-b|defer","cloud","Gemini global placement choice","gemini-decision-1",1663.121,true
+"ai-global","fog-a-down",90,44,"data","cloud|fog-b|defer","fog-b","Gemini global placement choice","gemini-decision-1",1663.121,true

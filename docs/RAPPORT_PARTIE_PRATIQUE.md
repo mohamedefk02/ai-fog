@@ -4,16 +4,16 @@
 
 Dans un environnement Fog–Cloud, l’emplacement d’exécution d’une tâche influence son temps de réponse, le trafic réseau et l’utilisation des ressources. Le cloud dispose de davantage de capacité, mais se trouve plus loin des objets connectés. Les nœuds Fog peuvent réduire la latence, mais leurs ressources sont limitées et un nœud peut être indisponible ou ne pas être autorisé à traiter une tâche sensible.
 
-La problématique étudiée est donc la suivante : **comment choisir, pour chaque classe de charge de travail, entre deux nœuds Fog et le cloud en respectant les contraintes de CPU, de mémoire, de réseau, de délai et de confiance ?** Le projet examine si une décision assistée par IA peut améliorer le placement par rapport à une stratégie cloud seule et à une heuristique déterministe.
+La problématique étudiée est donc la suivante : **comment choisir, pour chaque classe de charge de travail, entre deux nœuds Fog et le cloud en respectant les contraintes de CPU, de mémoire, de réseau, de délai et de confiance ?** Le projet examine si une décision assistée par IA peut améliorer le placement par rapport à une stratégie cloud seule et à une heuristique déterministe, en particulier lorsque l’IA choisit une affectation globale de toutes les classes plutôt qu’un nœud par tâche.
 
 ## Objectifs
 
 - Construire une simulation Fog–Cloud reproductible avec iFogSim2, deux nœuds Fog et un cloud.
 - Représenter plusieurs profils de tâches ayant des besoins en calcul, mémoire, volume de données et délai différents.
 - Exclure toute destination indisponible ou insuffisamment dimensionnée, et n’autoriser les tâches sensibles que sur des nœuds de confiance.
-- Comparer les stratégies cloud seule, heuristique et assistée par IA dans des conditions identiques.
+- Comparer les stratégies cloud seule, heuristique gloutonne, IA par tâche, recherche locale, oracle et IA globale dans des conditions identiques.
 - Mesurer le temps d’achèvement, le respect des délais, l’utilisation réseau et les ressources moyennes mesurées pendant la simulation.
-- Enregistrer les décisions, les temps de réponse de l’IA et les replis utilisés afin de distinguer une décision réellement produite par le modèle d’une décision de secours.
+- Enregistrer les décisions, les temps de réponse de l’IA et les éventuelles erreurs afin de distinguer une décision réellement produite par le modèle d’une décision déterministe.
 
 ## Architecture
 
@@ -26,11 +26,11 @@ flowchart LR
     C --> D[Filtre de contraintes<br/>CPU, RAM, délai, confiance, disponibilité]
     D --> E{Stratégie de placement}
     E -->|cloud| F[Cloud seul]
-    E -->|heuristique| G[Meilleur temps estimé]
-    E -->|IA| H[Decision Gateway<br/>mTLS local]
-    H -->|HTTPS| X[Gemini Decisions API]
+    E -->|heuristique / recherche locale / oracle| G[GlobalPlanner déterministe]
+    E -->|IA par tâche ou IA globale| H[Decision Gateway<br/>mTLS local]
+    H -->|/v1/decision ou /v1/plan| X[Gemini Decisions API]
     X -->|choix| H
-    H -->|réponse invalide ou erreur| G
+    H -->|réponse invalide ou erreur| Z[Interrompre avec erreur]
     E -->|aucun nœud admissible| I[Différer]
     F --> J[ModulePlacement iFogSim2]
     G --> J
@@ -57,8 +57,13 @@ Le nom du modèle utilisé est **Gemini Decision 1** et son identifiant exact da
 Les stratégies comparées sont :
 
 - **Cloud seule** : choisir le cloud s’il passe les contraintes communes; sinon différer.
-- **Heuristique** : choisir le candidat admissible ayant le temps d’achèvement estimé le plus faible.
-- **IA assistée** : demander à Gemini de choisir parmi les actions admissibles; utiliser l’heuristique en cas d’absence de clé, d’erreur, de délai dépassé ou de réponse invalide.
+- **Heuristique gloutonne** : placer chaque classe de charge, dans l’ordre, sur le candidat admissible ayant le temps d’achèvement estimé le plus faible.
+- **IA par tâche (`ai`)** : demander à Gemini de choisir parmi les actions admissibles pour chaque classe; toute absence de clé, erreur, délai dépassé ou réponse invalide interrompt l’exécution. Aucun repli heuristique n’est utilisé.
+- **Recherche locale (`local-search`)** : partir de l’affectation gloutonne puis appliquer des déplacements et échanges améliorants jusqu’à l’optimum local.
+- **Oracle (`oracle`)** : énumérer toutes les affectations complètes admissibles et retenir celle dont le temps estimé total est minimal. C’est une borne déterministe, pas une méthode IA.
+- **IA globale (`ai-global`)** : énumérer les affectations complètes admissibles, les transmettre à Gemini en un seul appel et appliquer l’affectation choisie. La passerelle valide chaque option avant l’appel; le modèle ne peut pas produire un placement hors de cette liste.
+
+Les stratégies `local-search` et `oracle` sont déterministes et ne nécessitent pas de clé. Elles séparent l’effet de la formulation globale de l’effet du choix par un LLM.
 
 Les scénarios modifient la capacité des nœuds Fog, leur disponibilité ou leur confiance, la latence et la bande passante de Fog B, ou la fréquence d’arrivée des tâches. Le scénario `no-feasible` rend tous les nœuds indisponibles afin de vérifier le report explicite des tâches.
 
@@ -109,14 +114,27 @@ Ces valeurs sont conservées séparément dans `results/live-gemini-baseline/dec
 
 Sur les 24 décisions Gemini, le temps de réponse moyen est de **527,598 ms**. Les données sont dans `results/live-ai-final`. L’essai initial de quatre décisions (moyenne **523,758 ms**) reste séparé dans `results/live-gemini-baseline` et n’est pas fusionné avec ces statistiques.
 
+**Comparaison globale — campagne distincte et résultat principal.** Une campagne appariée couvre six scénarios (`baseline`, `congested`, `untrusted-b`, `high-load`, `scarce`, `fog-a-down`) et les graines 42 à 44. `results/global-comparison-aligned` contient `cloud`, `heuristic`, `local-search`, `oracle` et `ai-global` (90 exécutions); `results/global-comparison-ai` contient `ai` sur la même grille (18 exécutions). Les **72 décisions `ai-global` sont toutes valides**. Le temps de décision est enregistré séparément et exclu du temps d’achèvement ci-dessous : le tableau compare donc la qualité du placement, pas la latence de l’API.
+
+| Stratégie | Achèvement moyen (ms) | Délais respectés (%) | Réseau iFogSim (unités/s) | Décision moyenne (ms) |
+|---|---:|---:|---:|---:|
+| cloud | 4 411,5 | 79,5 | 1 693,8 | 0,0 |
+| heuristique | 3 080,4 | 87,2 | 1 465,8 | 0,0 |
+| ia par tâche | 3 080,4 | 87,2 | 1 465,8 | 680,1 |
+| recherche locale | 1 539,3 | 92,9 | 243,8 | 0,0 |
+| oracle | 1 539,3 | 92,9 | 243,8 | 0,0 |
+| ia globale | **1 539,3** | **92,9** | **243,8** | 1 577,5 |
+
+L’IA par tâche a choisi exactement les mêmes destinations que l’heuristique gloutonne dans toutes les exécutions; ses métriques simulées sont donc identiques et elle n’ajoute que du temps de décision. C’est la formulation globale qui change le résultat. `ai-global` a sélectionné l’optimum exhaustif du modèle d’estimation dans **18 des 18 exécutions appariées** : son placement et toutes les métriques rapportées sont identiques à `oracle` et `local-search`. Face à l’heuristique gloutonne, elle gagne 12 exécutions, en égale 6 et n’en perd aucune (gain moyen apparié de 1 541 ms). Globalement, elle réduit le temps moyen d’achèvement de 50,0 % (3 080,4 → 1 539,3 ms) et l’usage réseau de 83,4 % (1 465,8 → 243,8 unités/s), fait passer les tâches achevées de 98,4 à 112,2 et le respect des délais de 87,2 % à 92,9 %. Le prompt énonce explicitement l’objectif : choisir l’affectation complète dont le temps total estimé est minimal. Une version antérieure du prompt, qui pondérait aussi la « charge équilibrée », a produit une affectation différente et non optimale (1 917,4 ms en moyenne, dont 2 965 ms dans `high-load`); elle est conservée dans `results/global-comparison` et illustre la sensibilité au libellé de l’objectif. Les données sont dans `results/global-comparison-aligned/metrics.csv`, `results/global-comparison-aligned/decisions.csv`, `results/global-comparison-ai/metrics.csv` et `results/global-comparison-ai/decisions.csv`; les graphiques sont sous `results/global-comparison-aligned/analysis`.
+
 ## Discussions
 
 Dans les trois scénarios mesurés, l’heuristique obtient un temps moyen d’achèvement et une utilisation réseau du moniteur inférieurs à ceux de la stratégie cloud seule. Elle améliore aussi le pourcentage de tâches achevées dans leur délai. L’écart est le plus important sous congestion : le temps moyen d’achèvement passe de 7 631 ms avec le cloud seul à 5 419 ms avec l’heuristique. Ces résultats correspondent à cette topologie et à ces profils; ils ne suffisent pas à établir une supériorité générale.
 
-Les 27 lignes IA de la campagne principale ont toutes utilisé le repli heuristique (12 décisions de repli par scénario); elles ne mesurent pas le modèle externe. La comparaison Gemini séparée dans `congested` et `untrusted-b` confirme l’intégration sur 24 décisions sans repli, mais Gemini a choisi les mêmes destinations que l’heuristique. Le coût moyen de décision (environ 518–537 ms par classe de charge) augmente l’estimation bout en bout. L’essai initial de quatre décisions a également choisi les mêmes destinations et mesuré 523,758 ms de latence moyenne. **Aucune amélioration de performance par rapport à l’heuristique n’est démontrée.**
+Les 27 lignes IA de la campagne principale ont toutes utilisé le repli heuristique (12 décisions de repli par scénario); elles ne mesurent pas le modèle externe. La comparaison Gemini séparée dans `congested` et `untrusted-b` confirme l’intégration sur 24 décisions sans repli, mais Gemini a choisi les mêmes destinations que l’heuristique. Le coût moyen de décision (environ 518–537 ms par classe de charge) augmente l’estimation bout en bout. L’essai initial de quatre décisions a également choisi les mêmes destinations et mesuré 523,758 ms de latence moyenne. **Aucune amélioration de performance par rapport à l’heuristique n’est démontrée pour l’IA par tâche.** En revanche, la campagne globale montre qu’une affectation complète choisie par l’IA atteint l’optimum du modèle d’estimation dans 18 exécutions sur 18 et surpasse nettement la politique gloutonne (1 539 ms contre 3 080 ms en moyenne, 92,9 % contre 87,2 % de délais respectés); le gain vient de la formulation globale et d’un objectif de prompt non ambigu.
 
 Le scénario `untrusted-b` produit les mêmes agrégats que `baseline` : la contrainte de confiance retire Fog B des actions de la tâche sensible, mais l’heuristique choisissait déjà le cloud pour cette tâche. Le scénario vérifie donc l’exclusion d’un candidat non fiable sans modifier ici la décision finale.
 
 Les mesures doivent être interprétées avec leurs limites. Le temps de complétion couvre les instances de tuples achevées entre l’émission par le capteur et la livraison à l’actionneur; les tâches encore en attente à l’arrêt ne sont pas incluses dans le dénominateur du respect des délais. Les valeurs CPU/RAM du tableau sont des moyennes temporelles calculées à partir des relevés par seconde et moyennées sur les hôtes; ce ne sont pas des instantanés finaux. La mesure réseau provient du moniteur iFogSim et représente des unités abstraites calculées à partir de la latence et de la taille des tuples, pas un volume réel d’octets transmis.
 
-Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité appliquées aux nœuds Fog/Cloud restent des contraintes simulées. Pour les décisions IA en direct, un service local distinct protège maintenant les échanges d’orchestration par mTLS et un pare-feu applicatif; iFogSim2 ne chiffre pas les liens Fog/Cloud simulés et n’effectue pas d’inspection générale des paquets. Les scénarios `congested` et `untrusted-b` ont été testés avec Gemini sur des charges et graines appariées. Le canal mTLS a également été vérifié par 12 assertions de sécurité avec un fournisseur factice et par deux essais en direct distincts : huit décisions Gemini ont été acceptées, sans repli. Les journaux sont dans `results/security-gateway-live-smoke-final`; ces essais valident le canal sécurisé et ne sont pas intégrés aux comparaisons statistiques. La suite peut augmenter le nombre de répétitions ou étudier une politique qui recalcule le placement après une variation du réseau, tout en gardant explicite la limite actuelle de placement initial par classe.
+Enfin, l’IA décide du placement initial des modules par classe de charge, pas de chaque instance de tâche à son arrivée. La confiance et l’indisponibilité appliquées aux nœuds Fog/Cloud restent des contraintes simulées. Pour les décisions IA en direct, un service local distinct protège maintenant les échanges d’orchestration par mTLS et un pare-feu applicatif; iFogSim2 ne chiffre pas les liens Fog/Cloud simulés et n’effectue pas d’inspection générale des paquets. Les scénarios `congested` et `untrusted-b` ont été testés avec Gemini sur des charges et graines appariées. Le canal mTLS a également été vérifié par 17 assertions de sécurité avec des fournisseurs factices, dont le point d’entrée `/v1/plan`, et par deux essais en direct distincts : huit décisions Gemini ont été acceptées, sans repli. Les journaux sont dans `results/security-gateway-live-smoke-final`; ces essais valident le canal sécurisé et ne sont pas intégrés aux comparaisons statistiques. La suite peut augmenter le nombre de répétitions ou étudier une politique qui recalcule le placement après une variation du réseau, tout en gardant explicite la limite actuelle de placement initial par classe.

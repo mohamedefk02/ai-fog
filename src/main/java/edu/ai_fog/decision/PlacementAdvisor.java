@@ -26,7 +26,7 @@ public final class PlacementAdvisor {
         if (feasible.isEmpty()) {
             return new DecisionEngine.DecisionResult(DEFER,
                     "No destination satisfies availability, trust, CPU, RAM and deadline constraints",
-                    "constraint-filter", 0, true, false);
+                    "constraint-filter", 0, true);
         }
         List<String> actions = new ArrayList<>();
         feasible.forEach(c -> actions.add(c.id()));
@@ -36,30 +36,28 @@ public final class PlacementAdvisor {
             boolean cloudFeasible = feasible.stream().anyMatch(c -> "cloud".equals(c.id()));
             return new DecisionEngine.DecisionResult(cloudFeasible ? "cloud" : DEFER,
                     cloudFeasible ? "Cloud-only baseline" : "Cloud is infeasible under shared constraints",
-                    "cloud-only", 0, true, false);
+                    "cloud-only", 0, true);
         }
         if ("heuristic".equals(strategy)) {
             return heuristic(feasible, "lowest estimated completion time");
         }
 
         DecisionEngine.DecisionResult response = aiEngine.choose(task, feasible, actions);
-        if (response == null || !response.valid() || !actions.contains(response.selectedNode())) {
-            String detail = response == null ? "no provider response" : response.reason();
+        if (response == null) {
+            throw new AiDecisionException("AI decision unavailable for task '" + task.id()
+                    + "': no provider response");
+        }
+        if (!response.valid() || !actions.contains(response.selectedNode())) {
+            String detail = response.reason();
             if (detail == null || detail.isBlank()) detail = "invalid or infeasible choice";
-            detail = detail.replaceAll("[\\r\\n]+", " ");
+            if (response.valid()) detail = "provider chose an action outside the valid list: "
+                    + response.selectedNode();
+            detail = detail.replaceAll("[\\r\\n]+", " ").trim();
             if (detail.length() > 240) detail = detail.substring(0, 240);
-            DecisionEngine.DecisionResult fallback = heuristic(feasible,
-                    "AI fallback (" + responseModel(response) + "): " + detail);
-            return new DecisionEngine.DecisionResult(fallback.selectedNode(), fallback.reason(),
-                    response == null ? "ai-error" : response.model(),
-                    response == null ? 0 : response.responseTimeMs(), false, true);
+            throw new AiDecisionException("AI decision unavailable for task '" + task.id()
+                    + "': " + detail);
         }
         return response;
-    }
-
-    private static String responseModel(DecisionEngine.DecisionResult response) {
-        return response == null || response.model() == null || response.model().isBlank()
-                ? "unknown provider" : response.model();
     }
 
     public static DecisionEngine.DecisionResult heuristic(
@@ -67,8 +65,8 @@ public final class PlacementAdvisor {
         return candidates.stream().min(Comparator.comparingDouble(
                         DecisionEngine.Candidate::estimatedCompletionMs))
                 .<DecisionEngine.DecisionResult>map(c -> new DecisionEngine.DecisionResult(
-                        c.id(), reason, "heuristic", 0, true, false))
+                        c.id(), reason, "heuristic", 0, true))
                 .orElseGet(() -> new DecisionEngine.DecisionResult(DEFER, "No feasible candidate",
-                        "heuristic", 0, true, false));
+                        "heuristic", 0, true));
     }
 }

@@ -1,0 +1,19 @@
+timestamp,event,detail,peer,remote_address
+2026-12-15T03:04:04.314631900Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:04:17.440385100Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:04:30.226765800Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:04:44.634274100Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:05:20.682039100Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:05:38.236354300Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:05:52.515418100Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:06:06.468153400Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:06:21.201637600Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:06:35.563787700Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:06:49.941149500Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:07:04.486563400Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:07:18.501009100Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:07:32.400586600Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:07:46.607146400Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:08:00.820963500Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:08:14.720732700Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1
+2026-12-15T03:08:28.944038800Z,accepted,decision_processed,CN=AI-Fog Simulator Client,127.0.0.1

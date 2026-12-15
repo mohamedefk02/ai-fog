@@ -1,6 +1,7 @@
 package edu.ai_fog.security;
 
 import edu.ai_fog.decision.GeminiDecisionEngine;
+import edu.ai_fog.decision.GeminiGlobalDecisionEngine;
 
 import javax.net.ssl.SSLContext;
 import java.nio.file.Path;
@@ -19,7 +20,8 @@ public final class DecisionGatewayMain {
         String apiKey = System.getenv("GEMINI_API_KEY");
         String model = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-decision-1");
         SecureDecisionGateway gateway = new SecureDecisionGateway(port, tls,
-                new GeminiDecisionEngine(apiKey, model), audit);
+                new GeminiDecisionEngine(apiKey, model),
+                new GeminiGlobalDecisionEngine(apiKey, model), audit);
         Runtime.getRuntime().addShutdownHook(new Thread(gateway::close));
         gateway.start();
         System.out.printf("SECURE_GATEWAY listening=127.0.0.1:%d mtls=required pid=%d%n",

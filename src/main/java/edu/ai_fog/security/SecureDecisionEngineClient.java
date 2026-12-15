@@ -73,19 +73,18 @@ public final class SecureDecisionEngineClient implements DecisionEngine {
             double elapsed = (System.nanoTime() - started) / 1_000_000.0;
             if (response.statusCode() != 200) {
                 return new DecisionResult("", "Decision gateway HTTP " + response.statusCode(),
-                        "secure-gateway", elapsed, false, true);
+                        "secure-gateway", elapsed, false);
             }
             JSONObject root = (JSONObject) new JSONParser().parse(response.body());
             String choice = string(root.get("selected_node"));
             String reason = string(root.get("reason"));
             String model = string(root.get("model"));
             boolean valid = Boolean.TRUE.equals(root.get("valid")) && validActions.contains(choice);
-            boolean fallback = Boolean.TRUE.equals(root.get("fallback"));
-            return new DecisionResult(choice, reason, model, elapsed, valid, fallback);
+            return new DecisionResult(choice, reason, model, elapsed, valid);
         } catch (Exception e) {
             double elapsed = (System.nanoTime() - started) / 1_000_000.0;
             return new DecisionResult("", "Secure gateway failure: " + e.getClass().getSimpleName(),
-                    "secure-gateway", elapsed, false, true);
+                    "secure-gateway", elapsed, false);
         }
     }
 

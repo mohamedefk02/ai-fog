@@ -2,7 +2,8 @@ param(
     [string]$OutputDirectory = 'results\experiment',
     [string[]]$Scenarios = @('baseline', 'congested', 'untrusted-b'),
     [int[]]$Seeds = @(42, 43, 44),
-    [switch]$ForceAiFallback
+    [ValidateSet('cloud', 'heuristic', 'ai', 'oracle', 'local-search', 'ai-global')]
+    [string[]]$Strategies = @('cloud', 'heuristic', 'local-search', 'oracle')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,20 +14,14 @@ New-Item -ItemType Directory -Force -Path $output | Out-Null
 & (Join-Path $PSScriptRoot 'build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-$strategies = @('cloud', 'heuristic', 'ai')
 $run = 0
 foreach ($scenario in $Scenarios) {
     foreach ($seed in $Seeds) {
-        foreach ($strategy in $strategies) {
+        foreach ($strategy in $Strategies) {
             $run++
             Write-Host "Experiment $run : $strategy / $scenario / seed $seed"
-            if ($ForceAiFallback -and $strategy -eq 'ai') {
-                & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
-                    -Run $run -Seed $seed -OutputDirectory $output -SkipBuild -ForceAiFallback
-            } else {
-                & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
-                    -Run $run -Seed $seed -OutputDirectory $output -SkipBuild
-            }
+            & (Join-Path $PSScriptRoot 'run.ps1') -Strategy $strategy -Scenario $scenario `
+                -Run $run -Seed $seed -OutputDirectory $output -SkipBuild
             if ($LASTEXITCODE -ne 0) { throw "Experiment failed: $strategy / $scenario / $seed" }
         }
     }

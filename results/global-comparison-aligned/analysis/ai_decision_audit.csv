@@ -1,0 +1,7 @@
+scenario,strategy,model,decisions,invalid_responses,mean_response_ms
+baseline,ai-global,gemini-decision-1,12,0,1469.5276666666666
+congested,ai-global,gemini-decision-1,12,0,1385.1186666666665
+fog-a-down,ai-global,gemini-decision-1,12,0,2093.139333333333
+high-load,ai-global,gemini-decision-1,12,0,1515.129
+scarce,ai-global,gemini-decision-1,12,0,1553.134
+untrusted-b,ai-global,gemini-decision-1,12,0,1449.2093333333332

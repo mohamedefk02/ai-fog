@@ -17,7 +17,6 @@ METRICS = {
     "deadline_satisfaction_pct": ("Deadline satisfaction (%)", "higher"),
     "avg_cpu_utilization": ("Mean host CPU utilization over sampled run", "context"),
     "avg_ram_utilization": ("Mean host RAM utilization over sampled run", "context"),
-    "fallback_count": ("AI fallback decisions per run", "lower"),
     "decision_overhead_ms": ("Mean decision response time (ms)", "lower"),
     "end_to_end_avg_ms": ("Completion + mean decision overhead (ms)", "lower"),
 }
@@ -54,15 +53,21 @@ def main() -> None:
     decisions_file = args.input / "decisions.csv"
     if decisions_file.exists():
         decisions = pd.read_csv(decisions_file)
-        ai = decisions[decisions["strategy"] == "ai"]
+        ai = decisions[decisions["strategy"].isin(["ai", "ai-global"])]
         if not ai.empty:
-            audit = ai.groupby(["scenario", "model"], as_index=False).agg(
+            audit = ai.groupby(["scenario", "strategy", "model"], as_index=False).agg(
                 decisions=("task", "count"),
                 invalid_responses=("response_valid", lambda s: int((~s.astype(bool)).sum())),
-                fallbacks=("fallback", lambda s: int(s.astype(bool).sum())),
                 mean_response_ms=("response_ms", "mean"),
             )
             audit.to_csv(args.output / "ai_decision_audit.csv", index=False)
+
+    # Placement summaries make it obvious when two strategies diverge.
+    if "placed_modules" in df.columns:
+        df.groupby(["scenario", "strategy"], as_index=False).agg(
+            runs=("run", "count"),
+            distinct_placements=("placed_modules", "nunique"),
+        ).to_csv(args.output / "placement_summary.csv", index=False)
     print(f"Wrote summary and charts to {args.output.resolve()}")
 
 

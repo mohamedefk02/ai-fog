@@ -5,9 +5,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Project build failed before tests.' }
 
 $testSources = @(
     Get-Item (Join-Path $projectRoot 'src\test\java\edu\ai_fog\decision\DecisionPolicyTest.java')
+    Get-Item (Join-Path $projectRoot 'src\test\java\edu\ai_fog\decision\GlobalPlannerTest.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\DecisionEngine.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\CandidateEligibility.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\AiDecisionException.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\PlacementAdvisor.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalPlanner.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalProblem.java')
 )
 if ($testSources.Count -eq 0) { throw 'No Java test sources were found.' }
 $testBuildDir = Join-Path $projectRoot 'build\test-classes'
@@ -19,6 +23,8 @@ javac -encoding UTF-8 -d $testBuildDir "@$argFile"
 if ($LASTEXITCODE -ne 0) { throw "Test compilation failed with code $LASTEXITCODE" }
 java -ea -cp $testBuildDir edu.ai_fog.decision.DecisionPolicyTest
 if ($LASTEXITCODE -ne 0) { throw "Tests failed with code $LASTEXITCODE" }
+java -ea -cp $testBuildDir edu.ai_fog.decision.GlobalPlannerTest
+if ($LASTEXITCODE -ne 0) { throw "Global planner tests failed with code $LASTEXITCODE" }
 
 & (Join-Path $PSScriptRoot 'prepare-security.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Could not create local test certificates.' }
@@ -31,10 +37,14 @@ $securitySources = @(
     Get-Item (Join-Path $projectRoot 'src\test\java\edu\ai_fog\security\SecurityBoundaryTest.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\DecisionEngine.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\CandidateEligibility.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalProblem.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalDecisionEngine.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\TlsSupport.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\SecureDecisionGateway.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\SecureDecisionEngineClient.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\SecureGlobalDecisionEngineClient.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GeminiDecisionEngine.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GeminiGlobalDecisionEngine.java')
 )
 $securityArgFile = Join-Path $projectRoot 'build\javac-security-test-sources.txt'
 $securityLines = $securitySources | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' }
