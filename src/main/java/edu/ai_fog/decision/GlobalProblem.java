@@ -9,7 +9,12 @@ public record GlobalProblem(List<Task> tasks, List<Node> nodes, List<Option> opt
                        boolean sensitive, String sourceNode) { }
 
     public record Node(String id, double totalMips, long totalRamMb,
-                       boolean trusted, boolean available) { }
+                       boolean trusted, boolean available, double failureRisk) {
+        public Node(String id, double totalMips, long totalRamMb,
+                    boolean trusted, boolean available) {
+            this(id, totalMips, totalRamMb, trusted, available, 0.0);
+        }
+    }
 
     public record Option(String id, Map<String, String> assignment,
                          Map<String, Double> estimates) { }

@@ -38,10 +38,10 @@ public final class SecureDecisionGateway implements AutoCloseable {
     public static final String PATH = "/v1/decision";
     public static final String PLAN_PATH = "/v1/plan";
     private static final int MAX_BODY_BYTES = 16 * 1024;
-    private static final int MAX_PLAN_BODY_BYTES = 256 * 1024;
+    private static final int MAX_PLAN_BODY_BYTES = 512 * 1024;
     private static final long MAX_DRAIN_BYTES = 4L * 1024 * 1024;
     private static final int MAX_REQUESTS_PER_MINUTE = 30;
-    private static final Set<String> NODE_IDS = Set.of("fog-a", "fog-b", "cloud");
+    private static final Set<String> NODE_IDS = Set.of("fog-a", "fog-b", "fog-c", "cloud");
 
     private final HttpsServer server;
     private final DecisionEngine engine;
@@ -182,13 +182,13 @@ public final class SecureDecisionGateway implements AutoCloseable {
                 integer(rawTask.get("deadline_ms"), 1, 3_600_000, "deadline_ms"),
                 bool(rawTask.get("sensitive"), "sensitive"), source);
 
-        if (!(root.get("candidates") instanceof JSONArray rawCandidates) || rawCandidates.isEmpty() || rawCandidates.size() > 3)
+        if (!(root.get("candidates") instanceof JSONArray rawCandidates) || rawCandidates.isEmpty() || rawCandidates.size() > 4)
             throw new RequestError(400, "candidate_count");
         List<DecisionEngine.Candidate> candidates = new ArrayList<>();
         List<String> expectedActions = new ArrayList<>();
         for (Object raw : rawCandidates) {
             Map<?, ?> candidate = object(raw, "candidate");
-            Set<String> keys = Set.of("id", "available_mips", "available_ram_mb", "estimated_completion_ms", "latency_ms", "bandwidth_bytes_per_second", "trusted", "available");
+            Set<String> keys = Set.of("id", "available_mips", "available_ram_mb", "estimated_completion_ms", "latency_ms", "bandwidth_bytes_per_second", "trusted", "available", "failure_risk");
             if (!candidate.keySet().equals(keys)) throw new RequestError(400, "candidate_schema");
             String node = boundedString(candidate.get("id"), 1, 16, "candidate_id");
             if (!NODE_IDS.contains(node) || expectedActions.contains(node)) throw new RequestError(400, "candidate_allowlist");
@@ -197,13 +197,15 @@ public final class SecureDecisionGateway implements AutoCloseable {
             double suppliedEstimate = decimal(candidate.get("estimated_completion_ms"), 0, 3_600_000, "estimated_completion_ms");
             double latencyMs = decimal(candidate.get("latency_ms"), 0, 3_600_000, "latency_ms");
             double bandwidth = decimal(candidate.get("bandwidth_bytes_per_second"), 1, Double.MAX_VALUE, "bandwidth");
+            double failureRisk = decimal(candidate.get("failure_risk"), 0.0, 1.0, "failure_risk");
             double estimate = latencyMs + task.dataBytes() / bandwidth * 1_000.0
                     + (task.cpuLength() / (long) task.requiredMips()) * 1_000.0;
             if (Math.abs(suppliedEstimate - estimate) > Math.max(0.5, estimate * 0.01))
                 throw new RequestError(400, "completion_estimate_mismatch");
             DecisionEngine.Candidate c = new DecisionEngine.Candidate(node, availableMips, availableRam,
                     estimate, latencyMs, bandwidth,
-                    bool(candidate.get("trusted"), "trusted"), bool(candidate.get("available"), "available"));
+                    bool(candidate.get("trusted"), "trusted"), bool(candidate.get("available"), "available"),
+                    failureRisk);
             if (!CandidateEligibility.eligible(task, c)) throw new RequestError(403, "candidate_ineligible");
             candidates.add(c);
             expectedActions.add(node);
@@ -248,13 +250,13 @@ public final class SecureDecisionGateway implements AutoCloseable {
     }
 
     private List<GlobalProblem.Node> parsePlanNodes(Object raw) throws RequestError {
-        if (!(raw instanceof JSONArray array) || array.isEmpty() || array.size() > 3)
+        if (!(raw instanceof JSONArray array) || array.isEmpty() || array.size() > 4)
             throw new RequestError(400, "plan_node_count");
         List<GlobalProblem.Node> nodes = new ArrayList<>();
         Set<String> ids = new LinkedHashSet<>();
         for (Object item : array) {
             Map<?, ?> node = object(item, "plan_node");
-            if (!node.keySet().equals(Set.of("id", "total_mips", "total_ram_mb", "trusted", "available")))
+            if (!node.keySet().equals(Set.of("id", "total_mips", "total_ram_mb", "trusted", "available", "failure_risk")))
                 throw new RequestError(400, "plan_node_schema");
             String id = boundedString(node.get("id"), 1, 16, "node_id");
             if (!NODE_IDS.contains(id) || !ids.add(id)) throw new RequestError(400, "node_allowlist");
@@ -262,14 +264,15 @@ public final class SecureDecisionGateway implements AutoCloseable {
                     decimal(node.get("total_mips"), 1, 1_000_000, "total_mips"),
                     integer(node.get("total_ram_mb"), 1, 1_000_000, "total_ram_mb"),
                     bool(node.get("trusted"), "trusted"),
-                    bool(node.get("available"), "available")));
+                    bool(node.get("available"), "available"),
+                    decimal(node.get("failure_risk"), 0.0, 1.0, "failure_risk")));
         }
         return nodes;
     }
 
     private List<GlobalProblem.Option> parsePlanOptions(Object raw, List<GlobalProblem.Task> tasks,
                                                          List<GlobalProblem.Node> nodes) throws RequestError {
-        if (!(raw instanceof JSONArray array) || array.isEmpty() || array.size() > 256)
+        if (!(raw instanceof JSONArray array) || array.isEmpty() || array.size() > 512)
             throw new RequestError(400, "plan_option_count");
         Set<String> taskIds = new LinkedHashSet<>();
         for (GlobalProblem.Task task : tasks) taskIds.add(task.id());

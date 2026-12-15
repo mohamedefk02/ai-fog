@@ -19,9 +19,10 @@ public final class DecisionGatewayMain {
         SSLContext tls = TlsSupport.context(keyStore, trustStore, password.toCharArray());
         String apiKey = System.getenv("GEMINI_API_KEY");
         String model = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-decision-1");
+        String customPrompt = System.getenv("AI_FOG_SYSTEM_PROMPT");
         SecureDecisionGateway gateway = new SecureDecisionGateway(port, tls,
-                new GeminiDecisionEngine(apiKey, model),
-                new GeminiGlobalDecisionEngine(apiKey, model), audit);
+                new GeminiDecisionEngine(apiKey, model, customPrompt),
+                new GeminiGlobalDecisionEngine(apiKey, model, customPrompt), audit);
         Runtime.getRuntime().addShutdownHook(new Thread(gateway::close));
         gateway.start();
         System.out.printf("SECURE_GATEWAY listening=127.0.0.1:%d mtls=required pid=%d%n",

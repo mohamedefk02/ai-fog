@@ -40,13 +40,14 @@ public final class TaskPlacementPolicy extends ModulePlacement {
         this.profiles = profiles;
         String apiKey = System.getenv("GEMINI_API_KEY");
         String model = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-decision-1");
+        String customPrompt = System.getenv("AI_FOG_SYSTEM_PROMPT");
         boolean secure = "true".equalsIgnoreCase(System.getenv("AI_FOG_SECURE_GATEWAY"));
         DecisionEngine engine = secure ? new SecureDecisionEngineClient()
-                : new GeminiDecisionEngine(apiKey, model);
+                : new GeminiDecisionEngine(apiKey, model, customPrompt);
         this.advisor = new PlacementAdvisor(engine);
         this.globalEngine = "ai-global".equals(strategy)
                 ? (secure ? new SecureGlobalDecisionEngineClient()
-                        : new GeminiGlobalDecisionEngine(apiKey, model))
+                        : new GeminiGlobalDecisionEngine(apiKey, model, customPrompt))
                 : null;
         setFogDevices(devices);
         setApplication(application);
@@ -103,7 +104,7 @@ public final class TaskPlacementPolicy extends ModulePlacement {
             nodes.put(device.getName(), new GlobalPlanner.Node(device.getName(),
                     device.getHost().getTotalMips(),
                     device.getHost().getRamProvisioner().getRam(),
-                    config.trusted(), config.available()));
+                    config.trusted(), config.available(), config.failureRisk()));
         }
         List<GlobalPlanner.Task> tasks = new ArrayList<>();
         for (AppModule module : modules) {
@@ -213,7 +214,7 @@ public final class TaskPlacementPolicy extends ModulePlacement {
             double cpuMs = task.tupleCpuLength() / Math.max(task.moduleMips(), 1) * 1_000.0;
             double estimate = latencyMs + transferMs + cpuMs;
             result.add(new DecisionEngine.Candidate(device.getName(), availableMips, availableRam,
-                    estimate, latencyMs, bandwidth, node.trusted, node.available));
+                    estimate, latencyMs, bandwidth, node.trusted, node.available, node.failureRisk));
         }
         return result;
     }
@@ -230,12 +231,28 @@ public final class TaskPlacementPolicy extends ModulePlacement {
         return Math.min(source.getUplinkBandwidth(), destination.getUplinkBandwidth());
     }
 
-    private record NodeConfig(boolean available, boolean trusted) {
+    private record NodeConfig(boolean available, boolean trusted, double failureRisk) {
         static NodeConfig forName(String name, String scenario) {
             boolean available = !"no-feasible".equals(scenario)
                     && !("fog-a-down".equals(scenario) && "fog-a".equals(name));
             boolean trusted = !("untrusted-b".equals(scenario) && "fog-b".equals(name));
-            return new NodeConfig(available, trusted);
+            double failureRisk;
+            if ("no-feasible".equals(scenario)) {
+                failureRisk = 1.0;
+            } else {
+                failureRisk = switch (name) {
+                    case "cloud" -> 0.01;
+                    case "fog-a" -> "fog-a-down".equals(scenario) ? 1.0
+                            : ("scarce".equals(scenario) ? 0.12 : 0.04);
+                    case "fog-b" -> "high-risk-b".equals(scenario) ? 0.82
+                            : ("untrusted-b".equals(scenario) ? 0.45
+                            : ("congested".equals(scenario) || "high-latency".equals(scenario) ? 0.38 : 0.07));
+                    case "fog-c" -> "scarce".equals(scenario) ? 0.10
+                            : ("high-latency".equals(scenario) ? 0.08 : 0.03);
+                    default -> 0.05;
+                };
+            }
+            return new NodeConfig(available, trusted, failureRisk);
         }
     }
 }

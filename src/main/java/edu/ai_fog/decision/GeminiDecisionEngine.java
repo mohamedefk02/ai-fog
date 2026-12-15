@@ -15,14 +15,22 @@ import java.util.Map;
 
 /** Gemini Decision 1 adapter. The API key stays in the process environment. */
 public final class GeminiDecisionEngine implements DecisionEngine {
+    public static final String DEFAULT_POLICY_INSTRUCTIONS =
+            "Respect the task deadline and security requirements; lower estimated completion time is preferable.";
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";
     private final String apiKey;
     private final String model;
+    private final String policyInstructions;
     private final HttpClient client;
 
     public GeminiDecisionEngine(String apiKey, String model) {
+        this(apiKey, model, null);
+    }
+
+    public GeminiDecisionEngine(String apiKey, String model, String customSystemPrompt) {
         this.apiKey = apiKey;
         this.model = model == null || model.isBlank() ? "gemini-decision-1" : model;
+        this.policyInstructions = sanitizePrompt(customSystemPrompt, DEFAULT_POLICY_INSTRUCTIONS);
         this.client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     }
 
@@ -48,13 +56,13 @@ public final class GeminiDecisionEngine implements DecisionEngine {
                 criteria.put(c.id(), "Feasible node. Estimated end-to-end completion "
                         + Math.round(c.estimatedCompletionMs()) + " ms; available CPU "
                         + Math.round(c.availableMips()) + " MIPS; available RAM "
-                        + c.availableRamMb() + " MB; trusted=" + c.trusted() + ".");
+                        + c.availableRamMb() + " MB; trusted=" + c.trusted()
+                        + "; failure_risk=" + String.format(java.util.Locale.ROOT, "%.0f%%", c.failureRisk() * 100.0) + ".");
             }
             criteria.put("defer", "Do not place this task now.");
             JSONObject question = new JSONObject();
             question.put("type", "choice");
-            question.put("instructions", "Choose exactly one valid action for this task. "
-                    + "Respect the task deadline and security requirements; lower estimated completion time is preferable.");
+            question.put("instructions", "Choose exactly one valid action for this task. " + policyInstructions);
             question.put("criteria", criteria);
             JSONObject questions = new JSONObject();
             questions.put("placement", question);
@@ -113,6 +121,15 @@ public final class GeminiDecisionEngine implements DecisionEngine {
         result.put("bandwidth_bytes_per_second", candidate.bandwidthBytesPerSecond());
         result.put("trusted", candidate.trusted());
         result.put("available", candidate.available());
+        result.put("failure_risk", candidate.failureRisk());
         return result;
+    }
+
+    private static String sanitizePrompt(String customPrompt, String fallback) {
+        if (customPrompt == null || customPrompt.isBlank()) return fallback;
+        String cleaned = customPrompt.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]", " ")
+                .replaceAll("\\s+", " ").trim();
+        if (cleaned.isEmpty()) return fallback;
+        return cleaned.length() > 2000 ? cleaned.substring(0, 2000) : cleaned;
     }
 }

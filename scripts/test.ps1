@@ -38,6 +38,7 @@ $securitySources = @(
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\DecisionEngine.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\CandidateEligibility.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalProblem.java')
+    Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalPlanner.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\decision\GlobalDecisionEngine.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\TlsSupport.java')
     Get-Item (Join-Path $projectRoot 'src\main\java\edu\ai_fog\security\SecureDecisionGateway.java')

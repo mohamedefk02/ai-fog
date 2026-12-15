@@ -43,6 +43,7 @@ public final class DecisionPolicyTest {
                 candidate("fog-b", 500, 256, 10, false, true)));
         check(engine.seenCandidates.equals(List.of("fog-a")), "provider sees only eligible candidates");
         check(engine.seenActions.equals(List.of("fog-a", PlacementAdvisor.DEFER)), "provider sees only valid actions plus defer");
+        check(Math.abs(engine.lastFailureRisk - 0.12) < 1e-9, "provider receives candidate failure risk metric");
     }
 
     private static void advisorThrowsOnAnInvalidProviderChoice() {
@@ -89,7 +90,7 @@ public final class DecisionPolicyTest {
                                                        double completionMs, boolean trusted,
                                                        boolean available) {
         return new DecisionEngine.Candidate(id, mips, ram, completionMs, 10, 10_000,
-                trusted, available);
+                trusted, available, 0.12);
     }
 
     private static void check(boolean condition, String message) {
@@ -101,6 +102,7 @@ public final class DecisionPolicyTest {
         private final String response;
         private final List<String> seenCandidates = new ArrayList<>();
         private List<String> seenActions = List.of();
+        private double lastFailureRisk = -1.0;
         private int calls;
 
         private FakeEngine(String response) { this.response = response; }
@@ -108,7 +110,10 @@ public final class DecisionPolicyTest {
         @Override public DecisionResult choose(TaskState task, List<Candidate> candidates,
                                                List<String> validActions) {
             calls++;
-            candidates.forEach(c -> seenCandidates.add(c.id()));
+            candidates.forEach(c -> {
+                seenCandidates.add(c.id());
+                lastFailureRisk = c.failureRisk();
+            });
             seenActions = List.copyOf(validActions);
             return new DecisionResult(response, "test model", "test-provider", 1, true);
         }

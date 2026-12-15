@@ -1,9 +1,10 @@
 param(
     [ValidateSet('cloud', 'heuristic', 'ai', 'oracle', 'local-search', 'ai-global')][string]$Strategy = 'heuristic',
-    [ValidateSet('baseline', 'high-latency', 'scarce', 'untrusted-b', 'fog-a-down', 'congested', 'high-load', 'no-feasible')][string]$Scenario = 'baseline',
+    [ValidateSet('baseline', 'high-latency', 'scarce', 'untrusted-b', 'fog-a-down', 'congested', 'high-load', 'high-risk-b', 'no-feasible')][string]$Scenario = 'baseline',
     [int]$Run = 1,
     [long]$Seed = 42,
     [string]$OutputDirectory = 'results',
+    [string]$SystemPrompt = '',
     [switch]$SkipBuild
 )
 
@@ -12,6 +13,7 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $previousGatewayMode = $env:AI_FOG_SECURE_GATEWAY
 $previousGatewayUrl = $env:AI_FOG_GATEWAY_URL
 $previousGeminiKey = $env:GEMINI_API_KEY
+$previousSystemPrompt = $env:AI_FOG_SYSTEM_PROMPT
 $gatewayProcess = $null
 $gatewayProcessId = $null
 $gatewayJvmId = $null
@@ -47,6 +49,9 @@ $outputPath = if ([System.IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDir
 $output = [System.IO.Path]::GetFullPath($outputPath)
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 $gatewayMode = $Strategy -in @('ai', 'ai-global') -and -not [string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY)
+if (-not [string]::IsNullOrWhiteSpace($SystemPrompt)) {
+    $env:AI_FOG_SYSTEM_PROMPT = $SystemPrompt
+}
 try {
     if ($gatewayMode) {
         & (Join-Path $PSScriptRoot 'prepare-security.ps1')
@@ -147,4 +152,5 @@ finally {
     $env:AI_FOG_SECURE_GATEWAY = $previousGatewayMode
     $env:AI_FOG_GATEWAY_URL = $previousGatewayUrl
     $env:GEMINI_API_KEY = $previousGeminiKey
+    $env:AI_FOG_SYSTEM_PROMPT = $previousSystemPrompt
 }

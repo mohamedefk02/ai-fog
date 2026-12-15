@@ -111,6 +111,7 @@ public final class SecureDecisionEngineClient implements DecisionEngine {
         result.put("bandwidth_bytes_per_second", candidate.bandwidthBytesPerSecond());
         result.put("trusted", candidate.trusted());
         result.put("available", candidate.available());
+        result.put("failure_risk", candidate.failureRisk());
         return result;
     }
 

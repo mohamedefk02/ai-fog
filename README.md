@@ -54,17 +54,17 @@ From this directory:
 .\scripts\run.ps1 -Strategy heuristic -Scenario baseline -Run 1 -Seed 42
 ```
 
-For an interactive local dashboard, install the Python requirements and start Streamlit:
+For the standalone French web interface (interactive architecture, strategy selection, AI system prompt editor, and comparison charts), install the Python requirements and start the local web server:
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python -m streamlit run evaluation\app.py
+.\.venv\Scripts\python evaluation\server.py
 ```
 
-The dashboard opens in your browser. Choose a scenario and strategy, then press **Run simulation**. Enable **Run every strategy with the same seed** for a direct comparison. It builds Java sources automatically if needed, records UI runs under `results/ui`, and displays the metric table, chart, and placement audit. You can also rebuild from the sidebar. The app runs locally; keep any Gemini key in the launching shell's environment.
+Open `http://127.0.0.1:8080` in your browser; UI runs are saved under `results/ui-web`. The legacy Streamlit dashboard (`.\.venv\Scripts\python -m streamlit run evaluation\app.py`) also remains available and records runs under `results/ui`. Both load `.env` locally without exposing `GEMINI_API_KEY`.
 
-Strategies are `cloud`, `heuristic`, `ai`, `local-search`, `oracle`, and `ai-global`. The first three are the original per-module policies; `local-search` and `oracle` are stronger global baselines, and `ai-global` asks Gemini to choose one complete feasible assignment. Scenarios are `baseline`, `high-latency`, `scarce`, `untrusted-b`, `fog-a-down`, `congested`, `high-load`, and `no-feasible`. The last marks all nodes unavailable to verify explicit defer behavior. The simulator writes `metrics.csv`, `decisions.csv`, and `network_conditions.csv` into `results` by default.
+Strategies are `cloud`, `heuristic`, `ai`, `local-search`, `oracle`, and `ai-global`. The first three are the original per-module policies; `local-search` and `oracle` are stronger global baselines, and `ai-global` asks Gemini to choose one complete feasible assignment. Scenarios are `baseline`, `high-latency`, `scarce`, `untrusted-b`, `fog-a-down`, `congested`, `high-load`, `high-risk-b`, and `no-feasible`. The simulator now includes three fog nodes (`fog-a`, `fog-b`, `fog-c`) plus `cloud`, and exposes a per-node predicted failure-risk metric (`failure_risk` in `[0.0, 1.0]`, elevated to `0.82` on `fog-b` in `high-risk-b`) to the decision engines and mTLS gateway. `no-feasible` marks all nodes unavailable to verify explicit defer behavior. The simulator writes `metrics.csv`, `decisions.csv`, and `network_conditions.csv` into `results` by default.
 
 To use Gemini, put the key in the ignored `.env` file at the project root (copy `.env.example` if needed):
 

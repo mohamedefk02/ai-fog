@@ -46,6 +46,15 @@ public final class GlobalPlannerTest {
         untrustedData.put("data", "fog-b");
         check(!untrusted.valid(untrustedData), "untrusted node is rejected for a sensitive task");
 
+        GlobalPlanner fourNodes = withFogC();
+        check(fourNodes.problem().nodes().size() == 4, "four-node problem includes fog-c");
+        check(fourNodes.problem().nodes().stream().anyMatch(n -> "fog-c".equals(n.id()) && Math.abs(n.failureRisk() - 0.03) < 1e-9),
+                "fog-c exposes its failure risk in global problem");
+        check(fourNodes.options().stream().anyMatch(o -> "fog-c".equals(o.assignment().get("data"))),
+                "global options include assignments using fog-c");
+        check(fourNodes.oracle().score() <= fourNodes.greedy().score() + 1e-6,
+                "four-node oracle is not worse than greedy");
+
         System.out.println("PASS GlobalPlannerTest: " + assertions + " assertions");
     }
 
@@ -71,6 +80,36 @@ public final class GlobalPlannerTest {
                 new GlobalPlanner.Task("data", "fog-b", 600, 512, 7_000, true, 1.0,
                         List.of(candidate("fog-a", 2_500, 2_048, 3_075.00),
                                 candidate("fog-b", 1_800, 1_536, 1_000.00),
+                                candidate("cloud", 12_000, 16_384, 3_060.00))));
+        return new GlobalPlanner(nodes, tasks);
+    }
+
+    private static GlobalPlanner withFogC() {
+        Map<String, GlobalPlanner.Node> nodes = new LinkedHashMap<>();
+        nodes.put("cloud", new GlobalPlanner.Node("cloud", 12_000, 16_384, true, true, 0.01));
+        nodes.put("fog-a", new GlobalPlanner.Node("fog-a", 2_500, 2_048, true, true, 0.04));
+        nodes.put("fog-b", new GlobalPlanner.Node("fog-b", 1_800, 1_536, true, true, 0.82));
+        nodes.put("fog-c", new GlobalPlanner.Node("fog-c", 2_000, 1_536, true, true, 0.03));
+        List<GlobalPlanner.Task> tasks = List.of(
+                new GlobalPlanner.Task("small", "fog-a", 300, 256, 2_000, false, 1.0,
+                        List.of(candidate("fog-a", 2_500, 2_048, 1_000.00),
+                                candidate("fog-b", 1_800, 1_536, 1_092.07),
+                                candidate("fog-c", 2_000, 1_536, 1_062.50),
+                                candidate("cloud", 12_000, 16_384, 1_050.24))),
+                new GlobalPlanner.Task("compute", "fog-b", 1_500, 768, 30_000, false, 1.0,
+                        List.of(candidate("fog-a", 2_500, 2_048, 20_115.96),
+                                candidate("fog-b", 1_800, 1_536, 20_068.27),
+                                candidate("fog-c", 2_000, 1_536, 20_146.20),
+                                candidate("cloud", 12_000, 16_384, 20_100.96))),
+                new GlobalPlanner.Task("deadline", "fog-a", 500, 256, 1_500, false, 1.0,
+                        List.of(candidate("fog-a", 2_500, 2_048, 1_000.00),
+                                candidate("fog-b", 1_800, 1_536, 1_092.07),
+                                candidate("fog-c", 2_000, 1_536, 1_062.50),
+                                candidate("cloud", 12_000, 16_384, 1_050.24))),
+                new GlobalPlanner.Task("data", "fog-b", 600, 512, 7_000, true, 1.0,
+                        List.of(candidate("fog-a", 2_500, 2_048, 3_075.00),
+                                candidate("fog-b", 1_800, 1_536, 1_000.00),
+                                candidate("fog-c", 2_000, 1_536, 4_428.33),
                                 candidate("cloud", 12_000, 16_384, 3_060.00))));
         return new GlobalPlanner(nodes, tasks);
     }

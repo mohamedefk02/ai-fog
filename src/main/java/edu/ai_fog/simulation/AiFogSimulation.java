@@ -47,7 +47,7 @@ public final class AiFogSimulation {
         long seed = args.length > 3 ? Long.parseLong(args[3]) : 42L;
         if (!List.of("cloud", "heuristic", "ai", "oracle", "local-search", "ai-global").contains(strategy))
             throw new IllegalArgumentException("strategy must be cloud, heuristic, ai, oracle, local-search or ai-global");
-        if (!List.of("baseline", "high-latency", "scarce", "untrusted-b", "fog-a-down", "congested", "high-load", "no-feasible").contains(scenario))
+        if (!List.of("baseline", "high-latency", "scarce", "untrusted-b", "fog-a-down", "congested", "high-load", "high-risk-b", "no-feasible").contains(scenario))
             throw new IllegalArgumentException("Unknown scenario: " + scenario);
 
         Path output = Path.of(System.getProperty("aiFog.output", "results"));
@@ -156,7 +156,11 @@ public final class AiFogSimulation {
                 scarce ? 512 : 1_536, 60_000, 60_000, 1, 0.0, 35, 20);
         fogB.setParentId(cloud.getId());
         fogB.setUplinkLatency(0.060 * latencyScale);
-        return new ArrayList<>(List.of(cloud, fogA, fogB));
+        FogDevice fogC = createDevice("fog-c", scarce ? 700 : 2_000,
+                scarce ? 512 : 1_536, 80_000, 80_000, 1, 0.0, 38, 22);
+        fogC.setParentId(cloud.getId());
+        fogC.setUplinkLatency(0.035 * latencyScale);
+        return new ArrayList<>(List.of(cloud, fogA, fogB, fogC));
     }
 
     private static FogDevice createDevice(String name, long mips, int ram, long uplink,

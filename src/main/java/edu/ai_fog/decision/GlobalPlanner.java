@@ -17,7 +17,12 @@ public final class GlobalPlanner {
     private static final double EPSILON = 1e-9;
 
     public record Node(String id, double totalMips, long totalRamMb,
-                       boolean trusted, boolean available) { }
+                       boolean trusted, boolean available, double failureRisk) {
+        public Node(String id, double totalMips, long totalRamMb,
+                    boolean trusted, boolean available) {
+            this(id, totalMips, totalRamMb, trusted, available, 0.0);
+        }
+    }
 
     public record Task(String id, String sourceNode, int requiredMips, int ramMb,
                        long deadlineMs, boolean sensitive, double weight,
@@ -148,7 +153,7 @@ public final class GlobalPlanner {
         List<GlobalProblem.Node> nodeInfos = new ArrayList<>();
         for (Node node : nodes.values()) {
             nodeInfos.add(new GlobalProblem.Node(node.id(), node.totalMips(),
-                    node.totalRamMb(), node.trusted(), node.available()));
+                    node.totalRamMb(), node.trusted(), node.available(), node.failureRisk()));
         }
         List<GlobalProblem.Option> optionInfos = new ArrayList<>();
         for (Option option : options()) {

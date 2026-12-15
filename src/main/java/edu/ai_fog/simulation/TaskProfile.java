@@ -9,7 +9,7 @@ public record TaskProfile(String id, String module, String sensorType, String ac
                           boolean sensitive, double arrivalSeconds) {
     public static List<TaskProfile> standard(double arrivalScale) {
         return List.of(
-                new TaskProfile("small", "task_small", "SENSOR_SMALL", "ACT_SMALL", "fog-a",
+                new TaskProfile("small", "task_small", "SENSOR_SMALL", "ACT_SMALL", "fog-c",
                         300, 256, 300, 2_048, 2_000, false, 5.0 * arrivalScale),
                 new TaskProfile("compute", "task_compute", "SENSOR_COMPUTE", "ACT_COMPUTE", "fog-b",
                         1_500, 768, 30_000, 4_096, 30_000, false, 7.0 * arrivalScale),

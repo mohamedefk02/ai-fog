@@ -117,6 +117,7 @@ public final class SecureGlobalDecisionEngineClient implements GlobalDecisionEng
         result.put("total_ram_mb", node.totalRamMb());
         result.put("trusted", node.trusted());
         result.put("available", node.available());
+        result.put("failure_risk", node.failureRisk());
         return result;
     }
 

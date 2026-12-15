@@ -21,7 +21,7 @@ METRICS_FILE = RESULTS_DIR / "metrics.csv"
 DECISIONS_FILE = RESULTS_DIR / "decisions.csv"
 SCENARIOS = [
     "baseline", "high-latency", "scarce", "untrusted-b", "fog-a-down",
-    "congested", "high-load", "no-feasible",
+    "congested", "high-load", "high-risk-b", "no-feasible",
 ]
 STRATEGIES = ["cloud", "heuristic", "local-search", "oracle", "ai", "ai-global"]
 METRICS = {
