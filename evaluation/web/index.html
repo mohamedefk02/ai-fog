@@ -3,32 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI-Fog : Simulateur et orchestrateur Fog-Cloud</title>
+  <title>AI-Fog : Banc d'orchestration Fog-Cloud</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#simulation">Aller au panneau de simulation</a>
-
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">AF</span>
         <div>
           <p class="brand-name">AI-Fog</p>
-          <p class="brand-sub">Orchestration iFogSim2 à 3 nœuds Fog et passerelle mTLS</p>
+          <p class="brand-sub">Simulateur iFogSim2 · Placement Fog-Cloud</p>
         </div>
       </div>
 
-      <nav class="topnav" aria-label="Navigation principale">
-        <a href="#architecture">Architecture</a>
-        <a href="#simulation">Simulation et prompt</a>
-        <a href="#resultats">Résultats</a>
+      <nav class="topnav" aria-label="Navigation">
+        <a href="#architecture"><span class="nav-num">01</span> Architecture</a>
+        <a href="#simulation"><span class="nav-num">02</span> Simulation</a>
+        <a href="#resultats"><span class="nav-num">03</span> Résultats</a>
       </nav>
 
       <div class="topbar-status">
-        <span id="build-status" class="status-chip" aria-live="polite">Vérification du build...</span>
-        <span id="gemini-status" class="status-chip" aria-live="polite">Vérification clé API...</span>
-        <button id="theme-toggle" type="button" class="btn btn-ghost" aria-pressed="false">
+        <span id="build-status" class="status-chip">Build...</span>
+        <span id="gemini-status" class="status-chip">API...</span>
+        <button id="theme-toggle" type="button" class="btn btn-ghost btn-sm" aria-pressed="false">
           Mode sombre
         </button>
       </div>
@@ -36,327 +34,283 @@
   </header>
 
   <main class="container main-content">
-    <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">Banc d'expérimentation pour le délestage de tâches Fog-Cloud</h1>
-      <p class="intro-copy">
-        Inspectez la topologie à quatre nœuds (Cloud, Fog A, Fog B, Fog C), configurez le risque de panne par scénario,
-        ajustez le prompt système de l'IA et comparez les stratégies sur des graines identiques.
-      </p>
-    </section>
-
-    <section id="architecture" class="section-block" aria-labelledby="arch-heading">
-      <div class="section-head">
-        <div>
-          <h2 id="arch-heading">Architecture d'orchestration et état des nœuds</h2>
-          <p class="section-desc">
-            Le placement s'exécute une fois au démarrage de l'application via <code>ModulePlacement</code>.
-            Sélectionnez un nœud ci-dessous pour inspecter ses paramètres dans le scénario actif.
-          </p>
+    <!-- 01. ARCHITECTURE -->
+    <section id="architecture" class="lab-section" aria-labelledby="arch-heading">
+      <div class="section-banner">
+        <div class="section-title-group">
+          <span class="section-index" aria-hidden="true">01</span>
+          <div>
+            <h1 id="arch-heading">Architecture d'orchestration</h1>
+            <p class="section-desc">
+              Placement statique unique au démarrage via <code>ModulePlacement</code>. Sélectionnez un élément pour inspecter sa capacité et son risque.
+            </p>
+          </div>
         </div>
-        <div class="inline-field">
+        <div class="field-inline">
           <label for="arch-scenario-select">Scénario inspecté</label>
           <select id="arch-scenario-select"></select>
         </div>
       </div>
 
-      <div class="arch-layout">
-        <div id="topology-canvas" class="topology-canvas" aria-label="Diagramme d'architecture : Clients IoT, Orchestrateur AI-Fog, Nœuds Fog et Cloud">
+      <div class="arch-stage">
+        <div id="topology-canvas" class="topology-canvas">
           <svg id="topology-svg" class="topology-svg" aria-hidden="true"></svg>
 
           <div class="topo-tier">
-            <p class="topo-tier-label">1. Clients IoT (tâches entrantes)</p>
-            <div id="clients-row" class="topo-row topo-row-clients" role="group" aria-label="Clients IoT"></div>
+            <div class="topo-tier-bar">
+              <span class="topo-tag">Couche 1 · Sources IoT</span>
+              <span class="topo-hint">4 flux de tâches périodiques</span>
+            </div>
+            <div id="clients-row" class="topo-row"></div>
           </div>
 
-          <div class="topo-lane" aria-hidden="true"></div>
+          <div class="topo-gap" aria-hidden="true"></div>
 
           <div class="topo-tier">
-            <p class="topo-tier-label">2. Orchestrateur AI-Fog (routage et délestage)</p>
-            <div class="topo-orchestrator-row">
-              <div id="orchestrator-box" class="topo-control-card">
-                <div class="topo-card-head">
-                  <strong>Orchestrateur central (<code>ModulePlacement</code>)</strong>
-                  <span class="scope-tag">Décision au démarrage</span>
+            <div class="topo-tier-bar">
+              <span class="topo-tag">Couche 2 · Décision de placement</span>
+              <span class="topo-hint">Contrainte dure + appel IA optionnel</span>
+            </div>
+            <div class="topo-orch-row">
+              <div id="orchestrator-box" class="topo-box topo-box-main">
+                <div class="topo-box-head">
+                  <strong>Orchestrateur central</strong>
+                  <code>ModulePlacement</code>
                 </div>
-                <p class="topo-card-meta">
-                  Reçoit les 4 classes de tâches, applique le filtre dur (CPU, RAM, délai, confiance, disponibilité),
-                  puis décide vers quel nœud délester chaque tâche.
-                </p>
+                <span>Filtre CPU, RAM, délai, confiance et disponibilité</span>
               </div>
-              <div id="gateway-box" class="topo-gateway-card">
-                <div class="topo-card-head">
-                  <strong>Passerelle mTLS → Gemini AI</strong>
-                  <span class="scope-tag">Voie IA</span>
+              <div id="gateway-box" class="topo-box topo-box-ai">
+                <div class="topo-box-head">
+                  <strong>Passerelle mTLS → Gemini</strong>
+                  <code>127.0.0.1</code>
                 </div>
-                <p class="topo-card-meta">
-                  Boucle locale <code>127.0.0.1</code> : valide le schéma JSON, vérifie <code>failure_risk</code> et transmet le prompt système à Gemini.
-                </p>
+                <span>Validation JSON + choix parmi les plans valides</span>
               </div>
             </div>
           </div>
 
-          <div class="topo-lane" aria-hidden="true"></div>
+          <div class="topo-gap" aria-hidden="true"></div>
 
           <div class="topo-tier">
-            <p class="topo-tier-label">3. Cibles d'exécution : Nœuds Fog et Cloud (cliquez pour inspecter)</p>
-            <div id="targets-row" class="topo-row topo-row-targets" role="group" aria-label="Nœuds Fog et Cloud"></div>
+            <div class="topo-tier-bar">
+              <span class="topo-tag">Couche 3 · Nœuds d'exécution</span>
+              <span class="topo-hint">Fog local &amp; Cloud distant</span>
+            </div>
+            <div id="targets-row" class="topo-row"></div>
           </div>
         </div>
 
-        <aside id="node-inspector" class="inspector-panel" aria-live="polite" aria-label="Détails de l'élément sélectionné">
-          <h3>Détails du nœud</h3>
-          <p class="muted">Chargement des nœuds...</p>
+        <aside id="node-inspector" class="datasheet-panel" aria-live="polite">
+          <h2>Fiche technique</h2>
+          <p class="muted">Chargement...</p>
         </aside>
       </div>
-
-      <details class="tasks-disclosure">
-        <summary>Afficher les 4 classes de tâches simulées dans ce scénario</summary>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tâche</th>
-                <th>Source</th>
-                <th>CPU (MIPS)</th>
-                <th>RAM (Mo)</th>
-                <th>Données (octets)</th>
-                <th>Délai max (ms)</th>
-                <th>Sensible</th>
-                <th>Période (s)</th>
-              </tr>
-            </thead>
-            <tbody id="tasks-tbody"></tbody>
-          </table>
-        </div>
-      </details>
     </section>
 
-    <section id="simulation" class="section-block" aria-labelledby="sim-heading">
-      <div class="section-head">
-        <div>
-          <h2 id="sim-heading">Configuration de l'expérience et prompt système IA</h2>
-          <p class="section-desc">
-            Choisissez le scénario, les stratégies à exécuter et, pour les stratégies IA, les consignes injectées dans le modèle.
-          </p>
+    <!-- 02. SIMULATION -->
+    <section id="simulation" class="lab-section" aria-labelledby="sim-heading">
+      <div class="section-banner">
+        <div class="section-title-group">
+          <span class="section-index" aria-hidden="true">02</span>
+          <div>
+            <h2 id="sim-heading">Contrôle de simulation</h2>
+            <p class="section-desc">
+              Comparez plusieurs stratégies dans les mêmes conditions de scénario pour observer les écarts de placement et de latence.
+            </p>
+          </div>
         </div>
-        <button id="build-btn" type="button" class="btn btn-secondary">Recompiler Java</button>
+        <button id="build-btn" type="button" class="btn btn-ghost btn-sm">Recompiler Java</button>
       </div>
 
-      <form id="run-form" class="sim-form" novalidate>
-        <div class="form-grid">
-          <div class="field">
-            <label for="scenario-select">Scénario</label>
-            <select id="scenario-select" name="scenario"></select>
-            <p id="scenario-help" class="field-help"></p>
-          </div>
-
-          <div class="field">
-            <label for="seed-input">Graine aléatoire (seed)</label>
-            <input id="seed-input" name="seed" type="number" min="0" step="1" value="42" required>
-            <p class="field-help">Identique pour toutes les stratégies d'un même lot comparatif.</p>
-          </div>
-
-          <div class="field">
-            <label for="run-input">Numéro de run</label>
-            <input id="run-input" name="run_id" type="number" min="1" step="1" value="1" required>
-            <p class="field-help">Identifiant numérique enregistré dans les fichiers CSV.</p>
-          </div>
+      <form id="run-form" class="sim-console" novalidate>
+        <div class="sim-col-left">
+          <fieldset class="strategy-fieldset">
+            <div class="fieldset-header">
+              <legend>Stratégies à exécuter</legend>
+              <div class="quick-actions">
+                <button id="select-per-task-btn" type="button" class="btn btn-chip">Par tâche</button>
+                <button id="select-global-btn" type="button" class="btn btn-chip">Globales</button>
+                <button id="select-all-btn" type="button" class="btn btn-chip">Toutes</button>
+              </div>
+            </div>
+            <div id="strategy-list" class="strategy-grid"></div>
+          </fieldset>
         </div>
 
-        <fieldset class="strategy-fieldset">
-          <legend>Stratégies à exécuter</legend>
-          <div class="fieldset-actions">
-            <button id="select-deterministic-btn" type="button" class="btn btn-ghost btn-small">
-              Déterministes uniquement
-            </button>
-            <button id="select-all-btn" type="button" class="btn btn-ghost btn-small">
-              Toutes les stratégies
-            </button>
-          </div>
-          <div id="strategy-list" class="strategy-grid"></div>
-        </fieldset>
-
-        <div class="prompt-panel">
-          <div class="prompt-head">
-            <div>
-              <label for="system-prompt-input">Prompt système IA (consigne transmise via la passerelle mTLS)</label>
-              <p class="field-help">
-                Les contraintes dures (CPU, RAM, confiance, délai, liste d'actions valides) restent toujours vérifiées par Java.
-                Ce texte oriente la priorité de l'IA (ex. latence totale vs. évitement des nœuds avec <code>failure_risk</code> élevé).
-              </p>
+        <div class="sim-col-right">
+          <div class="control-stack">
+            <div class="field">
+              <label for="scenario-select">Scénario de test</label>
+              <select id="scenario-select" name="scenario"></select>
+              <p id="scenario-help" class="field-help"></p>
             </div>
-            <div class="prompt-controls">
-              <label for="preset-select" class="sr-only">Modèle de prompt</label>
-              <select id="preset-select" aria-label="Modèle de prompt prédéfini"></select>
-              <button id="reset-prompt-btn" type="button" class="btn btn-ghost btn-small">Réinitialiser</button>
+
+            <div class="field">
+              <label for="run-input">Numéro de run</label>
+              <input id="run-input" name="run_id" type="number" min="1" step="1" value="1" required>
             </div>
-          </div>
-          <textarea
-            id="system-prompt-input"
-            name="system_prompt"
-            rows="4"
-            maxlength="2000"
-            placeholder="Saisissez les instructions d'objectif pour Gemini..."></textarea>
-          <div class="prompt-meta">
-            <span id="prompt-char-count">0 / 2000 caractères</span>
-            <span id="prompt-scope-note">Appliqué à <code>ai</code> et <code>ai-global</code> lors de cette exécution.</span>
-          </div>
-        </div>
 
-        <div id="form-feedback" class="feedback-banner" role="alert" hidden></div>
+            <details class="prompt-details">
+              <summary>Prompt système IA (optionnel)</summary>
+              <div class="prompt-body">
+                <div class="prompt-controls">
+                  <label for="preset-select">Préréglage</label>
+                  <select id="preset-select"></select>
+                  <button id="reset-prompt-btn" type="button" class="btn btn-ghost btn-sm">Réinitialiser</button>
+                </div>
+                <textarea id="system-prompt-input" name="system_prompt" rows="3" maxlength="2000"></textarea>
 
-        <div class="submit-row">
-          <button id="run-btn" type="submit" class="btn btn-primary">
-            Lancer la simulation
-          </button>
-          <span id="run-progress-text" class="muted" aria-live="polite"></span>
-        </div>
+                <div class="payload-box">
+                  <div class="payload-head">
+                    <span class="payload-title">Données envoyées à Gemini</span>
+                    <div class="payload-controls">
+                      <select id="preview-mode-select" aria-label="Mode d'aperçu IA">
+                        <option value="global">IA globale (/v1/plan)</option>
+                        <option value="per_task">IA par tâche (/v1/decision)</option>
+                      </select>
+                      <select id="preview-task-select" aria-label="Tâche affichée" hidden></select>
+                    </div>
+                  </div>
+                  <p id="preview-meta" class="field-help"></p>
+                  <pre id="prompt-payload-pre" class="payload-preview"></pre>
+                </div>
+              </div>
+            </details>
 
-        <div id="live-feedback-panel" class="live-feedback" hidden>
-          <div class="live-feedback-head">
-            <strong id="live-status-title">Exécution en direct</strong>
-            <div class="live-metrics-meta">
-              <span id="live-step-counter">0 / 0</span>
-              <span id="live-elapsed-timer">0.0 s</span>
+            <div id="form-feedback" class="alert-error" role="alert" hidden></div>
+
+            <div class="submit-block">
+              <button id="run-btn" type="submit" class="btn btn-primary btn-run">Lancer la simulation</button>
+              <span id="run-progress-text" class="muted" aria-live="polite"></span>
             </div>
-          </div>
-          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="live-progress-track">
-            <div id="live-progress-bar" class="progress-fill"></div>
-          </div>
-          <ul id="live-strategy-steps" class="strategy-steps" aria-label="Progression par stratégie"></ul>
-          <div class="live-events-wrap">
-            <p class="live-events-title">Événements du simulateur en direct</p>
-            <ul id="live-events-list" class="live-events-list" aria-live="polite"></ul>
+
+            <div id="live-feedback-panel" class="live-box" hidden>
+              <div class="live-head">
+                <strong id="live-status-title">Exécution...</strong>
+                <span id="live-meta" class="mono-meta">0 / 0 · 0.0 s</span>
+              </div>
+              <div class="progress-track">
+                <div id="live-progress-bar" class="progress-fill"></div>
+              </div>
+              <ul id="live-strategy-steps" class="step-pills"></ul>
+            </div>
           </div>
         </div>
       </form>
     </section>
 
-    <section id="resultats" class="section-block" aria-labelledby="results-heading">
-      <div class="section-head">
-        <div>
-          <h2 id="results-heading">Résultats comparatifs et audit des décisions</h2>
-          <p class="section-desc">
-            Mesures réelles issues de <code>results/ui-web/metrics.csv</code> et <code>decisions.csv</code>.
-          </p>
-        </div>
-        <div class="results-actions">
-          <div class="inline-field">
-            <label for="filter-scenario-select">Filtrer par scénario</label>
-            <select id="filter-scenario-select">
-              <option value="">Tous les scénarios</option>
-            </select>
+    <!-- 03. RÉSULTATS -->
+    <section id="resultats" class="lab-section" aria-labelledby="results-heading">
+      <div class="section-banner">
+        <div class="section-title-group">
+          <span class="section-index" aria-hidden="true">03</span>
+          <div>
+            <h2 id="results-heading">Résultats et comparaison</h2>
+            <p id="results-takeaway" class="section-desc">
+              Qualité de placement simulée, coût réel d'appel API et comparaison directe face à la recherche locale.
+            </p>
           </div>
-          <a id="export-csv-link" class="btn btn-secondary" href="/api/export" download="ai-fog-metrics.csv">
+        </div>
+
+        <div class="results-controls">
+          <div class="field-inline">
+            <label for="dataset-select">Source</label>
+            <select id="dataset-select"></select>
+          </div>
+          <div class="field-inline">
+            <label for="filter-scenario-select">Scénario</label>
+            <select id="filter-scenario-select"></select>
+          </div>
+          <a id="export-csv-link" class="btn btn-ghost btn-sm" href="/api/export" download="ai-fog-metrics.csv">
             Exporter CSV
           </a>
-          <button id="clear-results-btn" type="button" class="btn btn-ghost">
-            Effacer les résultats
+          <button id="clear-results-btn" type="button" class="btn btn-ghost btn-sm">
+            Effacer
           </button>
         </div>
       </div>
 
-      <div id="results-loading" class="state-box" hidden>
-        <p class="state-title">Simulation en cours</p>
-        <p id="results-loading-detail" class="muted">Exécution de la JVM iFogSim2...</p>
+      <div id="results-loading" class="empty-box" hidden>
+        <p id="results-loading-detail">Simulation en cours...</p>
       </div>
 
-      <div id="results-error" class="state-box state-error" role="alert" hidden>
-        <p class="state-title">Impossible de charger ou d'exécuter la simulation</p>
+      <div id="results-error" class="alert-error" role="alert" hidden>
         <p id="results-error-detail"></p>
       </div>
 
-      <div id="results-empty" class="state-box" hidden>
-        <p class="state-title">Aucun résultat enregistré pour ce filtre</p>
-        <p class="muted">
-          Sélectionnez un scénario et au moins une stratégie ci-dessus, puis cliquez sur « Lancer la simulation ».
-        </p>
+      <div id="results-empty" class="empty-box" hidden>
+        <p>Aucun résultat enregistré pour cette sélection. Lancez une simulation ci-dessus ou changez de source.</p>
       </div>
 
       <div id="results-content" hidden>
+        <div id="results-notice" class="notice-bar" hidden></div>
+
         <div class="charts-grid">
-          <article class="chart-panel">
-            <h3>Quelle stratégie réduit le temps moyen de complétion (ms) ?</h3>
-            <p class="chart-sub">Plus bas est meilleur. Exclut la latence de l'API IA.</p>
-            <div id="chart-completion" class="chart-container"></div>
+          <article class="chart-card">
+            <div class="chart-title-row">
+              <h3>Complétion simulée</h3>
+              <span class="chart-unit">ms · plus bas = mieux</span>
+            </div>
+            <p class="chart-sub">Temps d'exécution dans iFogSim2, hors appel API.</p>
+            <div id="chart-completion" class="chart-bars"></div>
           </article>
 
-          <article class="chart-panel">
-            <h3>Quelle stratégie respecte le mieux les délais (%) ?</h3>
-            <p class="chart-sub">Part des tâches terminées avant leur échéance (plus haut est meilleur).</p>
-            <div id="chart-deadline" class="chart-container"></div>
+          <article class="chart-card">
+            <div class="chart-title-row">
+              <h3>Temps total avec API</h3>
+              <span class="chart-unit">ms · plus bas = mieux</span>
+            </div>
+            <p class="chart-sub">Complétion simulée + latence Gemini (<code>end_to_end_avg_ms</code>).</p>
+            <div id="chart-e2e" class="chart-bars"></div>
           </article>
 
-          <article class="chart-panel">
-            <h3>Quelle stratégie limite le trafic réseau (unités/s) ?</h3>
-            <p class="chart-sub">Unités NetworkUsageMonitor d'iFogSim (latence × taille de tuple).</p>
-            <div id="chart-network" class="chart-container"></div>
+          <article class="chart-card">
+            <div class="chart-title-row">
+              <h3>Respect des délais</h3>
+              <span class="chart-unit">% · plus haut = mieux</span>
+            </div>
+            <p class="chart-sub">Part des tâches terminées avant leur échéance.</p>
+            <div id="chart-deadline" class="chart-bars"></div>
           </article>
 
-          <article class="chart-panel">
-            <h3>Quel est le surcoût de latence API par décision (ms) ?</h3>
-            <p class="chart-sub">Temps réel de réponse de Gemini mesuré côté client mTLS.</p>
-            <div id="chart-overhead" class="chart-container"></div>
+          <article class="chart-card">
+            <div class="chart-title-row">
+              <h3>Trafic réseau</h3>
+              <span class="chart-unit">u/s · plus bas = mieux</span>
+            </div>
+            <p class="chart-sub">Charge réseau mesurée par iFogSim2.</p>
+            <div id="chart-network" class="chart-bars"></div>
           </article>
         </div>
 
-        <h3 class="subtable-title">Tableau récapitulatif des exécutions</h3>
+        <div class="table-header-row">
+          <h3 class="table-title">Tableau comparatif des exécutions</h3>
+          <span class="table-legend">Les cellules surlignées en orange indiquent les tâches qui divergent de la recherche locale.</span>
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Stratégie</th>
                 <th>Scénario</th>
-                <th>Run / Seed</th>
-                <th>Tâches terminées</th>
-                <th>Complétion moy. (ms)</th>
-                <th>Délais (%)</th>
-                <th>Réseau (u/s)</th>
-                <th>Surcoût IA (ms)</th>
-                <th>Placement des modules</th>
+                <th>Stratégie</th>
+                <th class="num-col">Complétion sim.</th>
+                <th class="num-col">Total + API</th>
+                <th class="num-col">Délais</th>
+                <th class="num-col">Réseau</th>
+                <th>Placement (small · compute · deadline · data)</th>
               </tr>
             </thead>
             <tbody id="metrics-tbody"></tbody>
           </table>
         </div>
-
-        <details class="audit-disclosure">
-          <summary>Journal d'audit des décisions par tâche (<span id="decisions-count">0</span> lignes)</summary>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Stratégie</th>
-                  <th>Scénario</th>
-                  <th>Run</th>
-                  <th>Tâche</th>
-                  <th>Actions valides</th>
-                  <th>Nœud choisi</th>
-                  <th>Modèle</th>
-                  <th>Temps API (ms)</th>
-                  <th>Valide</th>
-                  <th>Raison</th>
-                </tr>
-              </thead>
-              <tbody id="decisions-tbody"></tbody>
-            </table>
-          </div>
-        </details>
       </div>
 
-      <details id="logs-disclosure" class="audit-disclosure" hidden>
-        <summary>Sortie console de la dernière exécution ou compilation</summary>
+      <details id="logs-disclosure" class="logs-details" hidden>
+        <summary>Sortie console de la dernière exécution</summary>
         <pre id="run-logs-pre" class="log-output"></pre>
       </details>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>AI-Fog · Banc de simulation iFogSim2 (données locales dans <code>results/ui-web</code>)</p>
-      <p>Passerelle mTLS locale sur <code>127.0.0.1</code></p>
-    </div>
-  </footer>
 
   <script src="/app.js" defer></script>
 </body>

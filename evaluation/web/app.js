@@ -1,13 +1,29 @@
 "use strict";
 
+const STRATEGY_ORDER = ["cloud", "heuristic", "ai", "local-search", "oracle", "ai-global"];
+const STRATEGY_LABELS = {
+  cloud: "Cloud",
+  heuristic: "Heuristique",
+  ai: "IA par tâche",
+  "local-search": "Rech. locale",
+  oracle: "Oracle",
+  "ai-global": "IA globale",
+};
+const TASK_ORDER = ["small", "compute", "deadline", "data"];
+const DEFAULT_SEED = 42;
+
 const state = {
   status: null,
   selectedKind: "node",
   selectedId: "fog-b",
   archScenario: "high-risk-b",
   runScenario: "baseline",
+  dataset: "ui-web",
   filterScenario: "",
   presets: [],
+  promptPreview: null,
+  previewMode: "global",
+  previewTask: "small",
   timerHandle: null,
 };
 
@@ -23,18 +39,20 @@ const els = {
   targetsRow: document.getElementById("targets-row"),
   clientsRow: document.getElementById("clients-row"),
   nodeInspector: document.getElementById("node-inspector"),
-  tasksTbody: document.getElementById("tasks-tbody"),
   scenarioSelect: document.getElementById("scenario-select"),
   scenarioHelp: document.getElementById("scenario-help"),
-  seedInput: document.getElementById("seed-input"),
   runInput: document.getElementById("run-input"),
   strategyList: document.getElementById("strategy-list"),
-  selectDetBtn: document.getElementById("select-deterministic-btn"),
+  selectPerTaskBtn: document.getElementById("select-per-task-btn"),
+  selectGlobalBtn: document.getElementById("select-global-btn"),
   selectAllBtn: document.getElementById("select-all-btn"),
   presetSelect: document.getElementById("preset-select"),
   resetPromptBtn: document.getElementById("reset-prompt-btn"),
   promptInput: document.getElementById("system-prompt-input"),
-  promptCharCount: document.getElementById("prompt-char-count"),
+  previewModeSelect: document.getElementById("preview-mode-select"),
+  previewTaskSelect: document.getElementById("preview-task-select"),
+  previewMeta: document.getElementById("preview-meta"),
+  promptPayloadPre: document.getElementById("prompt-payload-pre"),
   runForm: document.getElementById("run-form"),
   runBtn: document.getElementById("run-btn"),
   buildBtn: document.getElementById("build-btn"),
@@ -42,13 +60,13 @@ const els = {
   runProgressText: document.getElementById("run-progress-text"),
   liveFeedbackPanel: document.getElementById("live-feedback-panel"),
   liveStatusTitle: document.getElementById("live-status-title"),
-  liveStepCounter: document.getElementById("live-step-counter"),
-  liveElapsedTimer: document.getElementById("live-elapsed-timer"),
-  liveProgressTrack: document.getElementById("live-progress-track"),
+  liveMeta: document.getElementById("live-meta"),
   liveProgressBar: document.getElementById("live-progress-bar"),
   liveStrategySteps: document.getElementById("live-strategy-steps"),
-  liveEventsList: document.getElementById("live-events-list"),
+  resultsTakeaway: document.getElementById("results-takeaway"),
+  datasetSelect: document.getElementById("dataset-select"),
   filterScenarioSelect: document.getElementById("filter-scenario-select"),
+  exportCsvLink: document.getElementById("export-csv-link"),
   clearResultsBtn: document.getElementById("clear-results-btn"),
   resultsLoading: document.getElementById("results-loading"),
   resultsLoadingDetail: document.getElementById("results-loading-detail"),
@@ -56,27 +74,37 @@ const els = {
   resultsErrorDetail: document.getElementById("results-error-detail"),
   resultsEmpty: document.getElementById("results-empty"),
   resultsContent: document.getElementById("results-content"),
+  resultsNotice: document.getElementById("results-notice"),
   chartCompletion: document.getElementById("chart-completion"),
+  chartE2E: document.getElementById("chart-e2e"),
   chartDeadline: document.getElementById("chart-deadline"),
   chartNetwork: document.getElementById("chart-network"),
-  chartOverhead: document.getElementById("chart-overhead"),
   metricsTbody: document.getElementById("metrics-tbody"),
-  decisionsTbody: document.getElementById("decisions-tbody"),
-  decisionsCount: document.getElementById("decisions-count"),
   logsDisclosure: document.getElementById("logs-disclosure"),
   runLogsPre: document.getElementById("run-logs-pre"),
 };
+
+function strategyLabel(id) {
+  return STRATEGY_LABELS[id] || id;
+}
+
+function strategyOrder(id) {
+  const idx = STRATEGY_ORDER.indexOf(id);
+  return idx === -1 ? 99 : idx;
+}
+
+function toneForStrategy(id) {
+  if (id === "ai-global" || id === "ai") return "is-accent";
+  if (id === "local-search" || id === "oracle") return "is-ok";
+  return "";
+}
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   const dark = theme === "dark";
   els.themeToggle.setAttribute("aria-pressed", String(dark));
   els.themeToggle.textContent = dark ? "Mode clair" : "Mode sombre";
-  try {
-    localStorage.setItem("ai-fog-theme", theme);
-  } catch (_) {
-    /* ignore storage error */
-  }
+  try { localStorage.setItem("ai-fog-theme", theme); } catch (_) { /* ignore */ }
 }
 
 function initTheme() {
@@ -84,9 +112,7 @@ function initTheme() {
   try {
     const stored = localStorage.getItem("ai-fog-theme");
     if (stored === "dark" || stored === "light") saved = stored;
-  } catch (_) {
-    /* default light */
-  }
+  } catch (_) { /* ignore */ }
   applyTheme(saved);
 }
 
@@ -96,131 +122,214 @@ function riskClass(risk) {
   return "risk-low";
 }
 
-function riskLabel(risk) {
+function riskMeterClass(risk) {
+  if (risk >= 0.5) return "is-high";
+  if (risk >= 0.15) return "is-mid";
+  return "";
+}
+
+function riskText(risk) {
   return `${Math.round(risk * 100)} %`;
 }
 
-function showFormError(message) {
-  if (!message) {
-    els.formFeedback.hidden = true;
-    els.formFeedback.textContent = "";
-    return;
-  }
-  els.formFeedback.textContent = message;
-  els.formFeedback.hidden = false;
+function showFormError(msg) {
+  els.formFeedback.hidden = !msg;
+  els.formFeedback.textContent = msg || "";
 }
 
 function renderStatusChips(data) {
-  els.buildStatus.textContent = data.build_current ? "Java compilé" : "Compilation requise";
+  els.buildStatus.textContent = data.build_current ? "BUILD OK" : "BUILD REQUIS";
   els.buildStatus.className = `status-chip ${data.build_current ? "is-ok" : "is-warn"}`;
-
-  els.geminiStatus.textContent = data.gemini_configured
-    ? "Clé Gemini détectée"
-    : "Sans clé Gemini (IA désactivée)";
+  els.geminiStatus.textContent = data.gemini_configured ? "GEMINI PRÊT" : "SANS CLÉ API";
   els.geminiStatus.className = `status-chip ${data.gemini_configured ? "is-ok" : "is-warn"}`;
 }
 
-function renderScenarioSelects(scenarios) {
-  const buildOptions = (select, selectedId, includeAll = false) => {
+function renderSelects(data) {
+  const fillScenarios = (select, current) => {
     select.replaceChildren();
-    if (includeAll) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "Tous les scénarios";
-      select.appendChild(opt);
-    }
-    scenarios.forEach((sc) => {
+    data.scenarios.forEach((sc) => {
       const opt = document.createElement("option");
       opt.value = sc.id;
       opt.textContent = sc.label;
-      if (sc.id === selectedId) opt.selected = true;
+      if (sc.id === current) opt.selected = true;
       select.appendChild(opt);
     });
   };
+  fillScenarios(els.archScenarioSelect, state.archScenario);
+  fillScenarios(els.scenarioSelect, state.runScenario);
 
-  buildOptions(els.archScenarioSelect, state.archScenario);
-  buildOptions(els.scenarioSelect, state.runScenario);
-  buildOptions(els.filterScenarioSelect, state.filterScenario, true);
+  els.datasetSelect.replaceChildren();
+  (data.datasets || []).forEach((ds) => {
+    const opt = document.createElement("option");
+    opt.value = ds.id;
+    opt.textContent = ds.label;
+    if (ds.id === state.dataset) opt.selected = true;
+    els.datasetSelect.appendChild(opt);
+  });
+
   updateScenarioHelp();
 }
 
+function renderScenarioFilter(payload) {
+  const counts = payload.scenario_counts || {};
+  const total = Number(payload.total_runs ?? 0);
+  const scenarios = Object.keys(counts).sort();
+
+  if (state.filterScenario && !Object.prototype.hasOwnProperty.call(counts, state.filterScenario)) {
+    state.filterScenario = "";
+  }
+
+  els.filterScenarioSelect.replaceChildren();
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = total > 0 ? `Tous (${total})` : "Tous";
+  els.filterScenarioSelect.appendChild(all);
+
+  scenarios.forEach((scId) => {
+    const opt = document.createElement("option");
+    opt.value = scId;
+    opt.textContent = `${scId} (${counts[scId]})`;
+    if (scId === state.filterScenario) opt.selected = true;
+    els.filterScenarioSelect.appendChild(opt);
+  });
+}
+
 function updateScenarioHelp() {
-  const sc = state.status?.scenarios?.find((item) => item.id === els.scenarioSelect.value);
+  const sc = state.status?.scenarios?.find((s) => s.id === els.scenarioSelect.value);
   els.scenarioHelp.textContent = sc ? sc.description : "";
 }
 
-function createNodeButton(node) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.dataset.nodeId = node.id;
-  btn.className = `node-btn${node.available ? "" : " is-offline"}`;
-  btn.setAttribute("aria-pressed", String(state.selectedKind === "node" && state.selectedId === node.id));
+function renderTopology(data) {
+  els.clientsRow.replaceChildren();
+  data.tasks.forEach((task) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.clientId = task.id;
+    btn.className = "client-btn";
+    btn.setAttribute("aria-pressed", String(state.selectedKind === "client" && state.selectedId === task.id));
 
-  const head = document.createElement("div");
-  head.className = "node-btn-head";
-  const title = document.createElement("span");
-  title.textContent = node.id === "cloud" ? "Cloud Datacenter" : node.id;
-  const badge = document.createElement("span");
-  badge.className = `risk-pill ${riskClass(node.failure_risk)}`;
-  badge.textContent = `Risque ${riskLabel(node.failure_risk)}`;
-  head.append(title, badge);
+    const head = document.createElement("div");
+    head.className = "node-btn-head";
+    const name = document.createElement("span");
+    name.textContent = task.id;
+    head.appendChild(name);
+    if (task.sensitive) {
+      const pill = document.createElement("span");
+      pill.className = "risk-pill risk-mid";
+      pill.textContent = "Sensible";
+      head.appendChild(pill);
+    }
 
-  const meta = document.createElement("span");
-  meta.className = "node-btn-meta";
-  meta.textContent = `${node.mips} MIPS · ${node.ram_mb} Mo`;
+    const meta = document.createElement("span");
+    meta.className = "node-btn-meta";
+    meta.textContent = `${task.mips} MIPS · ${task.deadline_ms} ms`;
 
-  const net = document.createElement("span");
-  net.className = "node-btn-meta";
-  const statusText = node.available ? (node.trusted ? "Disponible" : "Non fiable") : "Hors ligne";
-  const linkInfo = node.id === "cloud"
-    ? `${Math.round(node.uplink_bps / 1000)} ko/s`
-    : `${node.latency_ms} ms · ${Math.round(node.uplink_bps / 1000)} ko/s`;
-  net.textContent = `${linkInfo} · ${statusText}`;
-
-  btn.append(head, meta, net);
-  btn.addEventListener("click", () => {
-    state.selectedKind = "node";
-    state.selectedId = node.id;
-    renderNodesAndTasks(state.status);
+    btn.append(head, meta);
+    btn.addEventListener("click", () => {
+      state.selectedKind = "client";
+      state.selectedId = task.id;
+      renderTopology(state.status);
+    });
+    els.clientsRow.appendChild(btn);
   });
-  return btn;
+
+  els.targetsRow.replaceChildren();
+  const order = ["fog-a", "fog-b", "fog-c", "cloud"];
+  [...data.nodes]
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    .forEach((node) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.nodeId = node.id;
+      btn.className = `node-btn${node.available ? "" : " is-offline"}`;
+      btn.setAttribute("aria-pressed", String(state.selectedKind === "node" && state.selectedId === node.id));
+
+      const head = document.createElement("div");
+      head.className = "node-btn-head";
+      const name = document.createElement("span");
+      name.textContent = node.id;
+      const pill = document.createElement("span");
+      pill.className = `risk-pill ${riskClass(node.failure_risk)}`;
+      pill.textContent = riskText(node.failure_risk);
+      head.append(name, pill);
+
+      const meta = document.createElement("span");
+      meta.className = "node-btn-meta";
+      const status = node.available ? (node.trusted ? "OK" : "Non fiable") : "Hors ligne";
+      meta.textContent = `${node.mips} MIPS · ${status}`;
+
+      const meter = document.createElement("div");
+      meter.className = "mini-meter";
+      meter.title = `Risque de panne : ${riskText(node.failure_risk)}`;
+      const fill = document.createElement("div");
+      fill.className = `mini-meter-fill ${riskMeterClass(node.failure_risk)}`.trim();
+      fill.style.width = `${Math.max(4, Math.round(node.failure_risk * 100))}%`;
+      meter.appendChild(fill);
+
+      btn.append(head, meta, meter);
+      btn.addEventListener("click", () => {
+        state.selectedKind = "node";
+        state.selectedId = node.id;
+        renderTopology(state.status);
+      });
+      els.targetsRow.appendChild(btn);
+    });
+
+  renderInspector(data);
+  requestAnimationFrame(drawTopologyLinks);
 }
 
-function createClientButton(task) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.dataset.clientId = task.id;
-  btn.className = "client-btn";
-  btn.setAttribute("aria-pressed", String(state.selectedKind === "client" && state.selectedId === task.id));
+function renderInspector(data) {
+  els.nodeInspector.replaceChildren();
+  const h2 = document.createElement("h2");
+  const dl = document.createElement("dl");
+  dl.className = "inspector-list";
+  let rows = [];
 
-  const head = document.createElement("div");
-  head.className = "node-btn-head";
-  const title = document.createElement("span");
-  title.textContent = `Client ${task.id}`;
-  head.appendChild(title);
-  if (task.sensitive) {
-    const badge = document.createElement("span");
-    badge.className = "risk-pill risk-mid";
-    badge.textContent = "Sensible";
-    head.appendChild(badge);
+  if (state.selectedKind === "client") {
+    const task = data.tasks.find((t) => t.id === state.selectedId);
+    if (task) {
+      h2.textContent = `Fiche tâche : ${task.id}`;
+      rows = [
+        ["Passerelle", task.source],
+        ["CPU requis", `${task.mips} MIPS`],
+        ["RAM requise", `${task.ram_mb} Mo`],
+        ["Données", `${(task.bytes / 1024).toFixed(1)} ko`],
+        ["Délai max", `${task.deadline_ms} ms`],
+        ["Sensible", task.sensitive ? "Oui (nœud fiable requis)" : "Non"],
+      ];
+    }
   }
 
-  const meta = document.createElement("span");
-  meta.className = "node-btn-meta";
-  const kb = (task.bytes / 1024).toFixed(task.bytes >= 10240 ? 0 : 1);
-  meta.textContent = `${task.mips} MIPS · ${kb} ko`;
+  if (rows.length === 0) {
+    const node = data.nodes.find((n) => n.id === state.selectedId) || data.nodes[0];
+    if (node) {
+      state.selectedKind = "node";
+      state.selectedId = node.id;
+      h2.textContent = `Fiche nœud : ${node.id}`;
+      rows = [
+        ["CPU total", `${node.mips} MIPS`],
+        ["RAM totale", `${node.ram_mb} Mo`],
+        ["Latence montante", `${node.latency_ms} ms`],
+        ["Bande passante", `${Math.round(node.uplink_bps / 1000)} ko/s`],
+        ["Disponible", node.available ? "Oui" : "Non"],
+        ["Confiance", node.trusted ? "Fiable" : "Non fiable"],
+        ["Risque de panne", riskText(node.failure_risk)],
+      ];
+    }
+  }
 
-  const deadline = document.createElement("span");
-  deadline.className = "node-btn-meta";
-  deadline.textContent = `Délai max : ${task.deadline_ms} ms`;
-
-  btn.append(head, meta, deadline);
-  btn.addEventListener("click", () => {
-    state.selectedKind = "client";
-    state.selectedId = task.id;
-    renderNodesAndTasks(state.status);
+  rows.forEach(([k, v]) => {
+    const row = document.createElement("div");
+    row.className = "inspector-row";
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v;
+    row.append(dt, dd);
+    dl.appendChild(row);
   });
-  return btn;
+  els.nodeInspector.append(h2, dl);
 }
 
 function drawTopologyLinks() {
@@ -230,11 +339,10 @@ function drawTopologyLinks() {
   svg.replaceChildren();
 
   const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0 || window.innerWidth <= 880) return;
-
+  if (rect.width === 0 || rect.height === 0 || window.innerWidth <= 960) return;
   svg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
-  const ns = "http://www.w3.org/2000/svg";
 
+  const ns = "http://www.w3.org/2000/svg";
   const boxOf = (el) => {
     const r = el.getBoundingClientRect();
     return {
@@ -246,146 +354,40 @@ function drawTopologyLinks() {
       cy: r.top - rect.top + r.height / 2,
     };
   };
-
   const addPath = (d, cls) => {
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", d);
-    path.setAttribute("class", cls);
-    svg.appendChild(path);
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("class", cls);
+    svg.appendChild(p);
   };
 
-  const orchEl = els.orchestratorBox;
-  const gwEl = els.gatewayBox;
-  if (!orchEl) return;
-  const orch = boxOf(orchEl);
+  const orch = boxOf(els.orchestratorBox);
+  const gw = boxOf(els.gatewayBox);
+  addPath(`M ${orch.right} ${orch.cy} L ${gw.left} ${gw.cy}`, "topo-link-control");
 
-  if (gwEl) {
-    const gw = boxOf(gwEl);
-    addPath(`M ${orch.right} ${orch.cy} L ${gw.left} ${gw.cy}`, "topo-link-control");
-  }
-
-  // 1. Clients IoT -> Orchestrateur AI-Fog (non-crossing converging curves in Lane 1)
-  els.clientsRow.querySelectorAll("[data-client-id]").forEach((clientEl) => {
-    const cl = boxOf(clientEl);
+  els.clientsRow.querySelectorAll("[data-client-id]").forEach((el) => {
+    const cl = boxOf(el);
     const midY = (cl.bottom + orch.top) / 2;
     addPath(`M ${cl.x} ${cl.bottom} C ${cl.x} ${midY}, ${orch.x} ${midY}, ${orch.x} ${orch.top}`, "topo-link");
   });
 
-  // 2. Orchestrateur AI-Fog -> Nœuds Fog et Cloud (non-crossing fan-out in Lane 2)
   const nodesById = new Map(state.status.nodes.map((n) => [n.id, n]));
-  els.targetsRow.querySelectorAll("[data-node-id]").forEach((targetEl) => {
-    const node = nodesById.get(targetEl.dataset.nodeId);
-    const tg = boxOf(targetEl);
+  els.targetsRow.querySelectorAll("[data-node-id]").forEach((el) => {
+    const node = nodesById.get(el.dataset.nodeId);
+    const tg = boxOf(el);
     const midY = (orch.bottom + tg.top) / 2;
-    const isDegraded = (state.archScenario === "congested" || state.archScenario === "high-latency")
-      && node && node.id === "fog-b";
+    const degraded = (state.archScenario === "congested" || state.archScenario === "high-latency")
+      && node?.id === "fog-b";
     const cls = node && !node.available
       ? "topo-link-offline"
-      : isDegraded
-        ? "topo-link-degraded"
-        : "topo-link";
+      : degraded ? "topo-link-degraded" : "topo-link";
     addPath(`M ${orch.x} ${orch.bottom} C ${orch.x} ${midY}, ${tg.x} ${midY}, ${tg.x} ${tg.top}`, cls);
   });
 }
 
-function renderInspector(data) {
-  els.nodeInspector.replaceChildren();
-  const h3 = document.createElement("h3");
-  const dl = document.createElement("dl");
-  dl.className = "inspector-list";
-
-  let rows = [];
-  if (state.selectedKind === "client") {
-    const task = data.tasks.find((t) => t.id === state.selectedId);
-    if (task) {
-      h3.textContent = `Client IoT : ${task.id}`;
-      rows = [
-        ["Nœud passerelle", task.source],
-        ["CPU module requis", `${task.mips} MIPS`],
-        ["RAM module requise", `${task.ram_mb} Mo`],
-        ["Taille des données", `${task.bytes.toLocaleString("fr-FR")} octets`],
-        ["Délai maximal", `${task.deadline_ms} ms`],
-        ["Données sensibles", task.sensitive ? "Oui (nœud fiable requis)" : "Non"],
-        ["Période d'émission", `${task.period_s} s`],
-      ];
-    }
-  }
-
-  if (rows.length === 0) {
-    const selected = data.nodes.find((n) => n.id === state.selectedId) || data.nodes[0];
-    if (selected) {
-      state.selectedKind = "node";
-      state.selectedId = selected.id;
-      h3.textContent = `${selected.label} (${selected.id})`;
-      rows = [
-        ["CPU total", `${selected.mips} MIPS`],
-        ["RAM totale", `${selected.ram_mb} Mo`],
-        ["Bande passante", `${selected.uplink_bps.toLocaleString("fr-FR")} o/s`],
-        ["Latence montante", `${selected.latency_ms} ms`],
-        ["Disponible", selected.available ? "Oui" : "Non"],
-        ["Confiance (données sensibles)", selected.trusted ? "Fiable" : "Non fiable"],
-        ["Risque de panne prédit", riskLabel(selected.failure_risk)],
-      ];
-    }
-  }
-
-  rows.forEach(([label, value]) => {
-    const wrap = document.createElement("div");
-    wrap.className = "inspector-row";
-    const dt = document.createElement("dt");
-    dt.textContent = label;
-    const dd = document.createElement("dd");
-    dd.textContent = value;
-    wrap.append(dt, dd);
-    dl.appendChild(wrap);
-  });
-  els.nodeInspector.append(h3, dl);
-}
-
-function renderNodesAndTasks(data) {
-  els.clientsRow.replaceChildren();
-  els.targetsRow.replaceChildren();
-
-  data.tasks.forEach((task) => {
-    els.clientsRow.appendChild(createClientButton(task));
-  });
-
-  const order = ["fog-a", "fog-b", "fog-c", "cloud"];
-  const sortedNodes = [...data.nodes].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  sortedNodes.forEach((node) => {
-    els.targetsRow.appendChild(createNodeButton(node));
-  });
-
-  renderInspector(data);
-  requestAnimationFrame(drawTopologyLinks);
-
-  els.tasksTbody.replaceChildren();
-  data.tasks.forEach((task) => {
-    const tr = document.createElement("tr");
-    const cells = [
-      task.id,
-      task.source,
-      String(task.mips),
-      String(task.ram_mb),
-      task.bytes.toLocaleString("fr-FR"),
-      String(task.deadline_ms),
-      task.sensitive ? "Oui (nœud fiable requis)" : "Non",
-      String(task.period_s),
-    ];
-    cells.forEach((text) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.appendChild(td);
-    });
-    els.tasksTbody.appendChild(tr);
-  });
-}
-
-function renderStrategies(strategies, geminiConfigured) {
-  const previousChecked = new Set(
-    Array.from(els.strategyList.querySelectorAll("input:checked")).map((input) => input.value)
-  );
-  const initialDefault = previousChecked.size === 0;
+function renderStrategies(strategies, geminiReady) {
+  const prev = new Set(Array.from(els.strategyList.querySelectorAll("input:checked")).map((c) => c.value));
+  const firstLoad = prev.size === 0;
   els.strategyList.replaceChildren();
 
   strategies.forEach((st) => {
@@ -393,38 +395,33 @@ function renderStrategies(strategies, geminiConfigured) {
     label.className = "strategy-option";
     label.setAttribute("for", `strat-${st.id}`);
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.id = `strat-${st.id}`;
-    checkbox.name = "strategies";
-    checkbox.value = st.id;
-    const isDeterministic = !st.requires_key;
-    checkbox.checked = initialDefault
-      ? isDeterministic || (geminiConfigured && st.id === "ai-global")
-      : previousChecked.has(st.id);
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.id = `strat-${st.id}`;
+    cb.value = st.id;
+    cb.checked = firstLoad
+      ? (st.id === "local-search" || (geminiReady && st.id === "ai-global") || (!geminiReady && !st.requires_key))
+      : prev.has(st.id);
 
-    const textWrap = document.createElement("div");
+    const wrap = document.createElement("div");
     const title = document.createElement("div");
     title.className = "strategy-title";
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = st.label;
-    const scope = document.createElement("span");
-    scope.className = "scope-tag";
-    scope.textContent = st.scope;
-    title.append(nameSpan, scope);
+    const name = document.createElement("span");
+    name.textContent = strategyLabel(st.id);
+    title.appendChild(name);
 
     if (st.requires_key) {
-      const keyTag = document.createElement("span");
-      keyTag.className = `risk-pill ${geminiConfigured ? "risk-low" : "risk-mid"}`;
-      keyTag.textContent = geminiConfigured ? "Gemini prêt" : "Clé requise";
-      title.appendChild(keyTag);
+      const badge = document.createElement("span");
+      badge.className = `risk-pill ${geminiReady ? "risk-low" : "risk-mid"}`;
+      badge.textContent = geminiReady ? "API" : "Clé requise";
+      title.appendChild(badge);
     }
 
     const desc = document.createElement("p");
     desc.className = "strategy-desc";
     desc.textContent = st.summary;
-    textWrap.append(title, desc);
-    label.append(checkbox, textWrap);
+    wrap.append(title, desc);
+    label.append(cb, wrap);
     els.strategyList.appendChild(label);
   });
 }
@@ -432,65 +429,182 @@ function renderStrategies(strategies, geminiConfigured) {
 function renderPromptPresets(presets) {
   state.presets = presets;
   els.presetSelect.replaceChildren();
-  presets.forEach((preset) => {
+  presets.forEach((p) => {
     const opt = document.createElement("option");
-    opt.value = preset.id;
-    opt.textContent = preset.label;
+    opt.value = p.id;
+    opt.textContent = p.label;
     els.presetSelect.appendChild(opt);
   });
   if (!els.promptInput.value && presets.length > 0) {
     els.promptInput.value = presets[0].global_prompt;
-    updatePromptCount();
+  }
+  renderPromptPreview();
+}
+
+function renderPromptPreview() {
+  const data = state.promptPreview;
+  if (!data) {
+    els.previewMeta.textContent = "Chargement de l'aperçu...";
+    els.promptPayloadPre.textContent = "";
+    return;
+  }
+
+  const custom = els.promptInput.value.trim();
+  const defaults = state.status?.default_prompts || {};
+
+  if (state.previewMode === "per_task") {
+    els.previewTaskSelect.hidden = false;
+    const perTask = data.per_task || [];
+    if (els.previewTaskSelect.options.length !== perTask.length) {
+      els.previewTaskSelect.replaceChildren();
+      perTask.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.task_id;
+        opt.textContent = `Tâche : ${t.task_id}`;
+        if (t.task_id === state.previewTask) opt.selected = true;
+        els.previewTaskSelect.appendChild(opt);
+      });
+    }
+    const item = perTask.find((t) => t.task_id === state.previewTask) || perTask[0];
+    if (!item) return;
+    const policy = custom || defaults.ai || "";
+    const payload = {
+      model: data.model,
+      questions: {
+        placement: {
+          type: "choice",
+          instructions: `Choose exactly one valid action for this task. ${policy}`.trim(),
+          criteria: item.criteria,
+        },
+      },
+      input: item.input,
+    };
+    els.previewMeta.textContent = `Scénario ${data.scenario} · tâche ${item.task_id} (état initial, 1 appel par tâche).`;
+    els.promptPayloadPre.textContent = JSON.stringify(payload, null, 2);
+    return;
+  }
+
+  els.previewTaskSelect.hidden = true;
+  const g = data.global;
+  const policy = custom || defaults["ai-global"] || "";
+  const payload = {
+    model: data.model,
+    questions: {
+      plan: {
+        type: "choice",
+        instructions:
+          "Choose exactly one complete placement option for all tasks. "
+          + "Every option already satisfies CPU, RAM, trust, availability, and deadline constraints. "
+          + policy,
+        criteria: g.criteria,
+      },
+    },
+    input: g.input,
+  };
+  els.previewMeta.textContent =
+    `Scénario ${data.scenario} · ${g.shown_options} / ${g.total_feasible_options} plan(s) complet(s) valide(s) envoyé(s) en 1 appel.`;
+  els.promptPayloadPre.textContent = JSON.stringify(payload, null, 2);
+}
+
+async function fetchPromptPreview(scenario = state.runScenario) {
+  try {
+    const res = await fetch(`/api/prompt-preview?scenario=${encodeURIComponent(scenario)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    state.promptPreview = await res.json();
+    renderPromptPreview();
+  } catch (err) {
+    els.previewMeta.textContent = `Aperçu indisponible : ${err.message}`;
   }
 }
 
-function updatePromptCount() {
-  els.promptCharCount.textContent = `${els.promptInput.value.length} / 2000 caractères`;
+function buildRunRecords(metrics, decisions) {
+  const buckets = new Map();
+  decisions.forEach((d) => {
+    const key = `${d.strategy}|${d.scenario}|${d.run ?? ""}|${d.seed ?? ""}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    const chunks = buckets.get(key);
+    let chunk = chunks[chunks.length - 1];
+    if (!chunk || chunk.has(d.task)) {
+      chunk = new Map();
+      chunks.push(chunk);
+    }
+    chunk.set(d.task, d.selected_node);
+  });
+
+  const cursors = new Map();
+  return metrics.map((m) => {
+    const key = `${m.strategy}|${m.scenario}|${m.run ?? ""}|${m.seed ?? ""}`;
+    const chunks = buckets.get(key) || [];
+    const cur = cursors.get(key) || 0;
+    const taskMap = chunks[cur] || chunks[chunks.length - 1] || new Map();
+    cursors.set(key, cur + 1);
+    const assignment = {};
+    TASK_ORDER.forEach((t) => {
+      if (taskMap.has(t)) assignment[t] = taskMap.get(t);
+    });
+    const simMs = Number(m.avg_completion_ms ?? 0);
+    const apiMs = Number(m.decision_overhead_ms ?? 0);
+    const e2eRaw = Number(m.end_to_end_avg_ms);
+    const e2eMs = Number.isFinite(e2eRaw) && e2eRaw > 0 ? e2eRaw : simMs + apiMs;
+    return {
+      ...m,
+      _groupKey: `${m.scenario}|${m.seed ?? ""}`,
+      _simMs: simMs,
+      _apiMs: apiMs,
+      _e2eMs: e2eMs,
+      _assignment: assignment,
+    };
+  });
 }
 
-function renderBarChart(container, rows, field, unit, toneResolver) {
+function renderBarChart(container, records, valueFn, unit, higherIsBetter = false) {
   container.replaceChildren();
   const grouped = new Map();
-  rows.forEach((row) => {
-    const val = Number(row[field]);
+  records.forEach((rec) => {
+    const val = valueFn(rec);
     if (!Number.isFinite(val)) return;
-    if (!grouped.has(row.strategy)) grouped.set(row.strategy, []);
-    grouped.get(row.strategy).push(val);
+    if (!grouped.has(rec.strategy)) grouped.set(rec.strategy, []);
+    grouped.get(rec.strategy).push(val);
   });
 
   if (grouped.size === 0) {
     const p = document.createElement("p");
     p.className = "muted";
-    p.textContent = "Aucune donnée numérique pour ce graphique.";
+    p.textContent = "Aucune donnée.";
     container.appendChild(p);
     return;
   }
 
-  const averages = Array.from(grouped.entries()).map(([strategy, vals]) => ({
+  const items = Array.from(grouped.entries()).map(([strategy, vals]) => ({
     strategy,
+    count: vals.length,
     value: vals.reduce((a, b) => a + b, 0) / vals.length,
   }));
-  const maxVal = Math.max(...averages.map((item) => item.value), 1);
+  items.sort((a, b) => higherIsBetter ? b.value - a.value : a.value - b.value);
+  const maxVal = Math.max(...items.map((i) => i.value), 1);
 
-  averages.forEach((item) => {
+  items.forEach((item, idx) => {
     const row = document.createElement("div");
     row.className = "bar-row";
 
     const line = document.createElement("div");
-    line.className = "bar-label-line";
+    line.className = "bar-label";
     const name = document.createElement("span");
-    name.textContent = item.strategy;
+    const rank = document.createElement("span");
+    rank.className = "bar-rank";
+    rank.textContent = `#${idx + 1}`;
+    name.append(rank, document.createTextNode(`${strategyLabel(item.strategy)} (n=${item.count})`));
     const num = document.createElement("span");
+    num.className = "bar-num";
     num.textContent = `${item.value.toFixed(1)} ${unit}`;
     line.append(name, num);
 
     const track = document.createElement("div");
     track.className = "bar-track";
     const fill = document.createElement("div");
-    const tone = toneResolver(item.strategy);
-    fill.className = `bar-fill ${tone}`.trim();
-    const widthPct = Math.max(2, Math.min(100, (item.value / maxVal) * 100));
-    fill.style.width = `${widthPct.toFixed(1)}%`;
+    fill.className = `bar-fill ${toneForStrategy(item.strategy)}`.trim();
+    const pct = item.value <= 0 ? 0 : Math.max(2, Math.min(100, (item.value / maxVal) * 100));
+    fill.style.width = `${pct.toFixed(1)}%`;
     track.appendChild(fill);
 
     row.append(line, track);
@@ -499,76 +613,132 @@ function renderBarChart(container, rows, field, unit, toneResolver) {
 }
 
 function renderResults(payload) {
+  renderScenarioFilter(payload);
   const metrics = payload.metrics || [];
   const decisions = payload.decisions || [];
 
   els.resultsLoading.hidden = true;
   els.resultsError.hidden = true;
+  els.clearResultsBtn.hidden = payload.writable === false;
+  els.exportCsvLink.href = `/api/export?dataset=${encodeURIComponent(state.dataset)}`;
+  els.exportCsvLink.setAttribute("download", `ai-fog-${state.dataset}-metrics.csv`);
 
   if (metrics.length === 0) {
     els.resultsEmpty.hidden = false;
     els.resultsContent.hidden = true;
+    els.resultsTakeaway.textContent = "Qualité de placement simulée, coût réel d'appel API et comparaison directe face à la recherche locale.";
     return;
   }
 
   els.resultsEmpty.hidden = true;
   els.resultsContent.hidden = false;
 
-  const toneFor = (strategy) => {
-    if (strategy === "ai-global" || strategy === "ai") return "is-accent";
-    if (strategy === "oracle" || strategy === "local-search") return "is-ok";
-    return "";
-  };
-
-  renderBarChart(els.chartCompletion, metrics, "avg_completion_ms", "ms", toneFor);
-  renderBarChart(els.chartDeadline, metrics, "deadline_satisfaction_pct", "%", toneFor);
-  renderBarChart(els.chartNetwork, metrics, "network_monitor_units_per_s", "u/s", toneFor);
-  renderBarChart(els.chartOverhead, metrics, "decision_overhead_ms", "ms", toneFor);
-
-  els.metricsTbody.replaceChildren();
-  [...metrics].reverse().forEach((m) => {
-    const tr = document.createElement("tr");
-    const cells = [
-      m.strategy,
-      m.scenario,
-      `${m.run} / ${m.seed}`,
-      String(m.completed_tasks ?? 0),
-      Number(m.avg_completion_ms ?? 0).toFixed(1),
-      Number(m.deadline_satisfaction_pct ?? 0).toFixed(1),
-      Number(m.network_monitor_units_per_s ?? 0).toFixed(1),
-      Number(m.decision_overhead_ms ?? 0).toFixed(1),
-      m.placed_modules || "",
-    ];
-    cells.forEach((text) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.appendChild(td);
-    });
-    els.metricsTbody.appendChild(tr);
+  const records = buildRunRecords(metrics, decisions);
+  const groups = new Map();
+  records.forEach((rec) => {
+    if (!groups.has(rec._groupKey)) groups.set(rec._groupKey, []);
+    groups.get(rec._groupKey).push(rec);
   });
 
-  els.decisionsCount.textContent = String(decisions.length);
-  els.decisionsTbody.replaceChildren();
-  [...decisions].reverse().forEach((d) => {
+  const localByGroup = new Map();
+  const bestByGroup = new Map();
+
+  groups.forEach((rows, key) => {
+    const local = rows.find((r) => r.strategy === "local-search") || rows.find((r) => r.strategy === "oracle");
+    if (local) localByGroup.set(key, local);
+    bestByGroup.set(key, Math.min(...rows.map((r) => r._simMs)));
+  });
+
+  els.resultsTakeaway.textContent =
+    `Source : ${payload.dataset_label || state.dataset} · ${records.length} exécution(s).`;
+
+  const strategiesPresent = Array.from(new Set(records.map((r) => r.strategy)));
+  let unbalanced = false;
+  if (!state.filterScenario && groups.size > 1 && strategiesPresent.length > 1) {
+    const cov = strategiesPresent.map((st) => new Set(records.filter((r) => r.strategy === st).map((r) => r._groupKey)));
+    const first = cov[0];
+    unbalanced = cov.some((s) => s.size !== first.size || [...s].some((k) => !first.has(k)));
+  }
+  els.resultsNotice.hidden = !unbalanced;
+  if (unbalanced) {
+    els.resultsNotice.textContent =
+      "Attention : dans « Tous », les stratégies ne couvrent pas les mêmes scénarios. Choisissez un scénario précis pour comparer à conditions égales.";
+  }
+
+  renderBarChart(els.chartCompletion, records, (r) => r._simMs, "ms", false);
+  renderBarChart(els.chartE2E, records, (r) => r._e2eMs, "ms", false);
+  renderBarChart(els.chartDeadline, records, (r) => Number(r.deadline_satisfaction_pct ?? 0), "%", true);
+  renderBarChart(els.chartNetwork, records, (r) => Number(r.network_monitor_units_per_s ?? 0), "u/s", false);
+
+  const sorted = [...records].sort((a, b) => {
+    if (a.scenario !== b.scenario) return String(a.scenario).localeCompare(String(b.scenario));
+    if (Number(a.seed) !== Number(b.seed)) return Number(a.seed) - Number(b.seed);
+    return strategyOrder(a.strategy) - strategyOrder(b.strategy);
+  });
+
+  els.metricsTbody.replaceChildren();
+  let prevGroup = null;
+  let altGroup = false;
+  sorted.forEach((rec) => {
+    const isNewGroup = prevGroup !== null && prevGroup !== rec._groupKey;
+    if (isNewGroup) altGroup = !altGroup;
     const tr = document.createElement("tr");
-    const cells = [
-      d.strategy,
-      d.scenario,
-      String(d.run ?? ""),
-      d.task,
-      d.valid_actions || "",
-      d.selected_node || "",
-      d.model || "",
-      Number(d.response_ms ?? 0).toFixed(1),
-      d.response_valid ? "Oui" : "Non",
-      d.reason || "",
-    ];
-    cells.forEach((text) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.appendChild(td);
-    });
-    els.decisionsTbody.appendChild(tr);
+    const rowClasses = [];
+    if (isNewGroup) rowClasses.push("group-sep");
+    if (altGroup) rowClasses.push("is-alt-group");
+    if (rowClasses.length) tr.className = rowClasses.join(" ");
+    prevGroup = rec._groupKey;
+
+    const localRef = localByGroup.get(rec._groupKey);
+    const bestSim = bestByGroup.get(rec._groupKey);
+    const isBest = Math.abs(rec._simMs - bestSim) < 0.05;
+
+    const scenTd = document.createElement("td");
+    scenTd.textContent = rec.scenario;
+
+    const stratTd = document.createElement("td");
+    const sp = document.createElement("span");
+    sp.className = `strat-pill ${toneForStrategy(rec.strategy)}`.trim();
+    sp.textContent = strategyLabel(rec.strategy);
+    stratTd.appendChild(sp);
+
+    const simTd = document.createElement("td");
+    simTd.className = `num-col${isBest ? " is-best" : ""}`;
+    simTd.textContent = `${rec._simMs.toFixed(1)} ms`;
+
+    const e2eTd = document.createElement("td");
+    e2eTd.className = "num-col";
+    e2eTd.textContent = `${rec._e2eMs.toFixed(1)} ms`;
+
+    const dlTd = document.createElement("td");
+    dlTd.className = "num-col";
+    dlTd.textContent = `${Number(rec.deadline_satisfaction_pct ?? 0).toFixed(1)} %`;
+
+    const netTd = document.createElement("td");
+    netTd.className = "num-col";
+    netTd.textContent = `${Number(rec.network_monitor_units_per_s ?? 0).toFixed(1)} u/s`;
+
+    const placeTd = document.createElement("td");
+    const plist = document.createElement("div");
+    plist.className = "place-list";
+    const hasTasks = TASK_ORDER.some((t) => rec._assignment[t]);
+    if (hasTasks) {
+      TASK_ORDER.forEach((task) => {
+        const node = rec._assignment[task];
+        if (!node) return;
+        const item = document.createElement("span");
+        const differs = localRef && localRef !== rec && localRef._assignment[task] && localRef._assignment[task] !== node;
+        item.className = `place-item${differs ? " is-diff" : ""}`;
+        item.textContent = `${task}→${node}`;
+        plist.appendChild(item);
+      });
+    } else {
+      plist.textContent = rec.placed_modules || "—";
+    }
+    placeTd.appendChild(plist);
+
+    tr.append(scenTd, stratTd, simTd, e2eTd, dlTd, netTd, placeTd);
+    els.metricsTbody.appendChild(tr);
   });
 }
 
@@ -579,29 +749,27 @@ async function fetchStatus(scenario = state.archScenario) {
   state.status = data;
   renderStatusChips(data);
   if (els.archScenarioSelect.options.length === 0) {
-    renderScenarioSelects(data.scenarios);
+    renderSelects(data);
     renderStrategies(data.strategies, data.gemini_configured);
     renderPromptPresets(data.prompt_presets);
   }
-  renderNodesAndTasks(data);
+  renderTopology(data);
 }
 
 async function fetchResults() {
   els.resultsError.hidden = true;
   try {
-    const url = state.filterScenario
-      ? `/api/results?scenario=${encodeURIComponent(state.filterScenario)}`
-      : "/api/results";
-    const res = await fetch(url);
+    const params = new URLSearchParams({ dataset: state.dataset });
+    if (state.filterScenario) params.set("scenario", state.filterScenario);
+    const res = await fetch(`/api/results?${params.toString()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    renderResults(data);
+    renderResults(await res.json());
   } catch (err) {
     els.resultsLoading.hidden = true;
     els.resultsContent.hidden = true;
     els.resultsEmpty.hidden = true;
     els.resultsError.hidden = false;
-    els.resultsErrorDetail.textContent = `Erreur réseau lors de la lecture des résultats : ${err.message}`;
+    els.resultsErrorDetail.textContent = `Erreur : ${err.message}`;
   }
 }
 
@@ -611,19 +779,65 @@ function showLogs(text) {
   els.runLogsPre.textContent = text;
 }
 
+function startLiveFeedback(strategies, scenario) {
+  if (state.timerHandle) clearInterval(state.timerHandle);
+  const start = performance.now();
+  els.liveFeedbackPanel.hidden = false;
+  els.liveStatusTitle.textContent = `Exécution sur ${scenario}`;
+  els.liveMeta.textContent = `0 / ${strategies.length} · 0.0 s`;
+  els.liveProgressBar.style.width = "0%";
+  els.liveStrategySteps.replaceChildren();
+
+  strategies.forEach((st) => {
+    const li = document.createElement("li");
+    li.className = "step-pill";
+    li.dataset.strategy = st;
+    li.textContent = `${strategyLabel(st)} : en attente`;
+    els.liveStrategySteps.appendChild(li);
+  });
+
+  state.timerHandle = setInterval(() => {
+    const sec = ((performance.now() - start) / 1000).toFixed(1);
+    const count = els.liveMeta.textContent.split("·")[0].trim();
+    els.liveMeta.textContent = `${count} · ${sec} s`;
+  }, 100);
+}
+
+function updateStep(strategy, cls, msg) {
+  const el = els.liveStrategySteps.querySelector(`[data-strategy='${strategy}']`);
+  if (!el) return;
+  el.className = `step-pill ${cls}`.trim();
+  el.textContent = `${strategyLabel(strategy)} : ${msg}`;
+}
+
+function setCheckedStrategies(ids) {
+  const set = new Set(ids);
+  els.strategyList.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+    cb.checked = set.has(cb.value);
+  });
+  showFormError("");
+}
+
 els.themeToggle.addEventListener("click", () => {
-  const current = document.documentElement.getAttribute("data-theme") || "light";
-  applyTheme(current === "dark" ? "light" : "dark");
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  applyTheme(cur === "dark" ? "light" : "dark");
 });
 
-els.archScenarioSelect.addEventListener("change", async () => {
+els.archScenarioSelect.addEventListener("change", () => {
   state.archScenario = els.archScenarioSelect.value;
-  await fetchStatus(state.archScenario);
+  fetchStatus(state.archScenario);
 });
 
 els.scenarioSelect.addEventListener("change", () => {
   state.runScenario = els.scenarioSelect.value;
   updateScenarioHelp();
+  fetchPromptPreview(state.runScenario);
+});
+
+els.datasetSelect.addEventListener("change", () => {
+  state.dataset = els.datasetSelect.value;
+  state.filterScenario = "";
+  fetchResults();
 });
 
 els.filterScenarioSelect.addEventListener("change", () => {
@@ -631,58 +845,64 @@ els.filterScenarioSelect.addEventListener("change", () => {
   fetchResults();
 });
 
-els.selectDetBtn.addEventListener("click", () => {
-  const det = new Set(
-    (state.status?.strategies || []).filter((s) => !s.requires_key).map((s) => s.id)
-  );
-  els.strategyList.querySelectorAll("input[type='checkbox']").forEach((cb) => {
-    cb.checked = det.has(cb.value);
-  });
-  showFormError("");
+els.selectPerTaskBtn.addEventListener("click", () => {
+  setCheckedStrategies((state.status?.strategies || []).filter((s) => s.scope === "Par module").map((s) => s.id));
+});
+
+els.selectGlobalBtn.addEventListener("click", () => {
+  setCheckedStrategies((state.status?.strategies || []).filter((s) => s.scope === "Globale").map((s) => s.id));
 });
 
 els.selectAllBtn.addEventListener("click", () => {
-  els.strategyList.querySelectorAll("input[type='checkbox']").forEach((cb) => {
-    cb.checked = true;
-  });
-  showFormError("");
+  setCheckedStrategies((state.status?.strategies || []).map((s) => s.id));
 });
 
 els.presetSelect.addEventListener("change", () => {
-  const preset = state.presets.find((p) => p.id === els.presetSelect.value);
-  if (preset) {
-    els.promptInput.value = preset.global_prompt;
-    updatePromptCount();
+  const p = state.presets.find((item) => item.id === els.presetSelect.value);
+  if (p) {
+    els.promptInput.value = state.previewMode === "per_task" ? p.per_task_prompt : p.global_prompt;
+    renderPromptPreview();
   }
 });
 
 els.resetPromptBtn.addEventListener("click", () => {
-  const aligned = state.presets[0];
-  if (aligned) {
-    els.presetSelect.value = aligned.id;
-    els.promptInput.value = aligned.global_prompt;
-    updatePromptCount();
+  if (state.presets[0]) {
+    els.presetSelect.value = state.presets[0].id;
+    els.promptInput.value = state.previewMode === "per_task"
+      ? state.presets[0].per_task_prompt
+      : state.presets[0].global_prompt;
+    renderPromptPreview();
   }
 });
 
-els.promptInput.addEventListener("input", updatePromptCount);
+els.promptInput.addEventListener("input", renderPromptPreview);
+
+els.previewModeSelect.addEventListener("change", () => {
+  state.previewMode = els.previewModeSelect.value;
+  renderPromptPreview();
+});
+
+els.previewTaskSelect.addEventListener("change", () => {
+  state.previewTask = els.previewTaskSelect.value;
+  renderPromptPreview();
+});
 
 els.buildBtn.addEventListener("click", async () => {
   els.buildBtn.disabled = true;
-  els.runProgressText.textContent = "Compilation Java en cours...";
+  els.runProgressText.textContent = "Compilation...";
   showFormError("");
   try {
     const res = await fetch("/api/build", { method: "POST" });
     const data = await res.json();
     showLogs(data.output || "");
     if (!res.ok || !data.ok) {
-      showFormError("La compilation Java a échoué. Ouvrez le journal de sortie ci-dessous.");
+      showFormError("Échec de compilation Java.");
     } else {
-      els.runProgressText.textContent = "Compilation Java terminée.";
+      els.runProgressText.textContent = "Compilation terminée.";
       await fetchStatus(state.archScenario);
     }
   } catch (err) {
-    showFormError(`Impossible de joindre le serveur de compilation : ${err.message}`);
+    showFormError(`Erreur : ${err.message}`);
   } finally {
     els.buildBtn.disabled = false;
   }
@@ -691,86 +911,24 @@ els.buildBtn.addEventListener("click", async () => {
 els.clearResultsBtn.addEventListener("click", async () => {
   try {
     const res = await fetch("/api/results/clear", { method: "POST" });
-    if (res.ok) {
-      await fetchResults();
-    }
+    if (res.ok) await fetchResults();
   } catch (err) {
     els.resultsError.hidden = false;
-    els.resultsErrorDetail.textContent = `Erreur lors de l'effacement : ${err.message}`;
+    els.resultsErrorDetail.textContent = `Erreur : ${err.message}`;
   }
 });
-
-function startLiveFeedback(strategies, scenario) {
-  if (state.timerHandle) clearInterval(state.timerHandle);
-  const startTime = performance.now();
-
-  els.liveFeedbackPanel.hidden = false;
-  els.liveStatusTitle.textContent = `Exécution sur ${scenario}`;
-  els.liveStepCounter.textContent = `0 / ${strategies.length}`;
-  els.liveElapsedTimer.textContent = "0.0 s";
-  setLiveProgress(0);
-
-  els.liveStrategySteps.replaceChildren();
-  strategies.forEach((strategy) => {
-    const li = document.createElement("li");
-    li.className = "strategy-step";
-    li.dataset.strategy = strategy;
-    li.textContent = `${strategy} : En attente`;
-    els.liveStrategySteps.appendChild(li);
-  });
-
-  els.liveEventsList.replaceChildren();
-  appendLiveEvent("Initialisation de la file d'exécution...");
-
-  state.timerHandle = setInterval(() => {
-    const sec = (performance.now() - startTime) / 1000;
-    els.liveElapsedTimer.textContent = `${sec.toFixed(1)} s`;
-  }, 100);
-}
-
-function stopLiveTimer() {
-  if (state.timerHandle) {
-    clearInterval(state.timerHandle);
-    state.timerHandle = null;
-  }
-}
-
-function setLiveProgress(percent) {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  els.liveProgressBar.style.width = `${clamped}%`;
-  els.liveProgressTrack.setAttribute("aria-valuenow", String(clamped));
-}
-
-function updateStrategyStep(strategy, statusClass, text) {
-  const item = els.liveStrategySteps.querySelector(`[data-strategy='${strategy}']`);
-  if (!item) return;
-  item.className = `strategy-step ${statusClass}`.trim();
-  item.textContent = `${strategy} : ${text}`;
-}
-
-function appendLiveEvent(text) {
-  const li = document.createElement("li");
-  li.textContent = text;
-  els.liveEventsList.appendChild(li);
-  els.liveEventsList.scrollTop = els.liveEventsList.scrollHeight;
-}
 
 els.runForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   showFormError("");
-
-  const strategies = Array.from(els.strategyList.querySelectorAll("input:checked")).map(
-    (cb) => cb.value
-  );
+  const strategies = Array.from(els.strategyList.querySelectorAll("input:checked")).map((c) => c.value);
   if (strategies.length === 0) {
-    showFormError("Sélectionnez au moins une stratégie à exécuter.");
+    showFormError("Sélectionnez au moins une stratégie.");
     return;
   }
-
   const runId = Number(els.runInput.value);
-  const seed = Number(els.seedInput.value);
-  if (!Number.isInteger(runId) || runId < 1 || !Number.isInteger(seed) || seed < 0) {
-    showFormError("Le numéro de run (>= 1) et la graine (>= 0) doivent être des entiers valides.");
+  if (!Number.isInteger(runId) || runId < 1) {
+    showFormError("Numéro de run invalide (>= 1).");
     return;
   }
 
@@ -782,11 +940,11 @@ els.runForm.addEventListener("submit", async (event) => {
   els.resultsEmpty.hidden = true;
   els.resultsError.hidden = true;
   els.resultsLoading.hidden = false;
-  els.resultsLoadingDetail.textContent = `Exécution en direct de ${strategies.join(", ")} sur ${scenario}...`;
-  els.runProgressText.textContent = "Simulation en cours...";
+  els.resultsLoadingDetail.textContent = `Exécution sur ${scenario}...`;
+  els.runProgressText.textContent = "En cours...";
   startLiveFeedback(strategies, scenario);
 
-  let finishedCleanly = false;
+  let completedOk = false;
   try {
     const res = await fetch("/api/run/stream", {
       method: "POST",
@@ -795,14 +953,13 @@ els.runForm.addEventListener("submit", async (event) => {
         scenario,
         strategies,
         run_id: runId,
-        seed,
+        seed: DEFAULT_SEED,
         system_prompt: systemPrompt,
       }),
     });
-
     if (!res.ok) {
-      const errData = await res.json();
-      throw new Error(errData.error || `HTTP ${res.status}`);
+      const err = await res.json();
+      throw new Error(err.error || `HTTP ${res.status}`);
     }
 
     const reader = res.body.getReader();
@@ -811,25 +968,20 @@ els.runForm.addEventListener("submit", async (event) => {
 
     const handleEvent = (ev) => {
       if (ev.type === "build_start") {
-        els.liveStatusTitle.textContent = "Compilation Java en cours...";
-        appendLiveEvent(ev.message || "Compilation Java...");
-      } else if (ev.type === "build_done") {
-        appendLiveEvent(ev.ok ? "Compilation Java terminée." : "Échec de la compilation Java.");
+        els.liveStatusTitle.textContent = "Compilation Java...";
       } else if (ev.type === "strategy_start") {
-        els.liveStatusTitle.textContent = `Stratégie active : ${ev.strategy} (${ev.index + 1}/${ev.total})`;
-        els.liveStepCounter.textContent = `${ev.index} / ${ev.total}`;
-        els.resultsLoadingDetail.textContent = `Exécution de ${ev.strategy} (${ev.index + 1}/${ev.total})...`;
-        updateStrategyStep(ev.strategy, "is-running", "En cours...");
-        appendLiveEvent(`[${ev.strategy}] Démarrage...`);
-      } else if (ev.type === "log") {
-        appendLiveEvent(`[${ev.strategy}] ${ev.summary}`);
+        els.liveStatusTitle.textContent = `${strategyLabel(ev.strategy)} (${ev.index + 1}/${ev.total})`;
+        updateStep(ev.strategy, "is-running", "en cours");
       } else if (ev.type === "strategy_done") {
-        const doneCount = ev.index + (ev.ok ? 1 : 0);
-        setLiveProgress((doneCount / ev.total) * 100);
-        els.liveStepCounter.textContent = `${doneCount} / ${ev.total}`;
+        const done = ev.index + (ev.ok ? 1 : 0);
+        els.liveProgressBar.style.width = `${Math.round((done / ev.total) * 100)}%`;
+        const elapsed = els.liveMeta.textContent.split("·")[1]?.trim() || "0.0 s";
+        els.liveMeta.textContent = `${done} / ${ev.total} · ${elapsed}`;
         const sec = (Number(ev.elapsed_ms || 0) / 1000).toFixed(1);
-        updateStrategyStep(ev.strategy, ev.ok ? "is-done" : "is-failed", ev.ok ? `Terminée (${sec} s)` : "Échec");
+        updateStep(ev.strategy, ev.ok ? "is-done" : "is-failed", ev.ok ? `${sec} s` : "échec");
         if (ev.results) {
+          state.dataset = "ui-web";
+          els.datasetSelect.value = "ui-web";
           state.filterScenario = scenario;
           els.filterScenarioSelect.value = scenario;
           renderResults(ev.results);
@@ -842,18 +994,19 @@ els.runForm.addEventListener("submit", async (event) => {
         showFormError(ev.error || "La simulation a échoué.");
         showLogs(ev.logs || "");
         if (ev.results) renderResults(ev.results);
-        els.liveStatusTitle.textContent = "Exécution interrompue";
-        els.runProgressText.textContent = "Simulation interrompue sur erreur.";
+        els.liveStatusTitle.textContent = "Interrompu";
+        els.runProgressText.textContent = "Échec.";
       } else if (ev.type === "complete") {
-        finishedCleanly = true;
-        setLiveProgress(100);
+        completedOk = true;
+        els.liveProgressBar.style.width = "100%";
         showLogs(ev.logs || "");
+        state.dataset = "ui-web";
+        els.datasetSelect.value = "ui-web";
         state.filterScenario = scenario;
         els.filterScenarioSelect.value = scenario;
         renderResults(ev.results);
-        els.liveStatusTitle.textContent = `Lot terminé (${ev.completed_strategies.length} stratégies)`;
-        els.runProgressText.textContent = `Lot terminé (${ev.completed_strategies.join(", ")}).`;
-        appendLiveEvent("Toutes les stratégies sélectionnées ont terminé.");
+        els.liveStatusTitle.textContent = "Terminé";
+        els.runProgressText.textContent = "Simulation terminée.";
       }
     };
 
@@ -861,24 +1014,26 @@ els.runForm.addEventListener("submit", async (event) => {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      let newlineIndex = buffer.indexOf("\n");
-      while (newlineIndex >= 0) {
-        const line = buffer.slice(0, newlineIndex).trim();
-        buffer = buffer.slice(newlineIndex + 1);
+      let nl = buffer.indexOf("\n");
+      while (nl >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
         if (line) handleEvent(JSON.parse(line));
-        newlineIndex = buffer.indexOf("\n");
+        nl = buffer.indexOf("\n");
       }
     }
     if (buffer.trim()) handleEvent(JSON.parse(buffer.trim()));
-    if (finishedCleanly) await fetchStatus(state.archScenario);
+    if (completedOk) await fetchStatus(state.archScenario);
   } catch (err) {
     els.resultsLoading.hidden = true;
     els.resultsError.hidden = false;
-    els.resultsErrorDetail.textContent = `Erreur réseau ou serveur : ${err.message}`;
-    showFormError(`Erreur réseau ou serveur : ${err.message}`);
-    els.liveStatusTitle.textContent = "Erreur de communication";
+    els.resultsErrorDetail.textContent = `Erreur : ${err.message}`;
+    showFormError(`Erreur : ${err.message}`);
   } finally {
-    stopLiveTimer();
+    if (state.timerHandle) {
+      clearInterval(state.timerHandle);
+      state.timerHandle = null;
+    }
     els.runBtn.disabled = false;
     els.buildBtn.disabled = false;
   }
@@ -887,15 +1042,14 @@ els.runForm.addEventListener("submit", async (event) => {
 (async function init() {
   initTheme();
   if (typeof ResizeObserver !== "undefined" && els.topologyCanvas) {
-    const observer = new ResizeObserver(() => requestAnimationFrame(drawTopologyLinks));
-    observer.observe(els.topologyCanvas);
+    new ResizeObserver(() => requestAnimationFrame(drawTopologyLinks)).observe(els.topologyCanvas);
   }
   window.addEventListener("resize", () => requestAnimationFrame(drawTopologyLinks));
   try {
     await fetchStatus(state.archScenario);
-    await fetchResults();
+    await Promise.all([fetchPromptPreview(state.runScenario), fetchResults()]);
   } catch (err) {
     els.resultsError.hidden = false;
-    els.resultsErrorDetail.textContent = `Impossible d'initialiser l'interface : ${err.message}`;
+    els.resultsErrorDetail.textContent = `Initialisation impossible : ${err.message}`;
   }
 })();

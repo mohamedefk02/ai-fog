@@ -27,6 +27,43 @@ BUILD_SCRIPT = SCRIPTS_DIR / "build.ps1"
 RUN_SCRIPT = SCRIPTS_DIR / "run.ps1"
 BUILD_DIR = ROOT / "build" / "classes"
 RESULTS_DIR = ROOT / "results" / "ui-web"
+ARCHIVED_DATASETS = [
+    {
+        "id": "ui-web",
+        "label": "Mes simulations (UI)",
+        "path": RESULTS_DIR,
+        "writable": True,
+        "description": "Exécutions lancées depuis cette interface web.",
+    },
+    {
+        "id": "global-comparison-aligned",
+        "label": "Benchmark complet : 6 scénarios (90 runs)",
+        "path": ROOT / "results" / "global-comparison-aligned",
+        "writable": False,
+        "description": "90 exécutions appariées (cloud, heuristic, local-search, oracle, ai-global) avec prompt objectif latence.",
+    },
+    {
+        "id": "global-comparison",
+        "label": "Benchmark prompt multi-objectif (90 runs)",
+        "path": ROOT / "results" / "global-comparison",
+        "writable": False,
+        "description": "Variante pondérant aussi l'équilibre de charge : illustre la sensibilité au prompt.",
+    },
+    {
+        "id": "global-comparison-ai",
+        "label": "Benchmark IA par tâche (18 runs)",
+        "path": ROOT / "results" / "global-comparison-ai",
+        "writable": False,
+        "description": "18 exécutions de la stratégie ai par tâche sur la même grille.",
+    },
+    {
+        "id": "live-ai-final",
+        "label": "Comparaison live par tâche (18 runs)",
+        "path": ROOT / "results" / "live-ai-final",
+        "writable": False,
+        "description": "18 exécutions appariées (cloud, heuristic, ai) sur congested et untrusted-b.",
+    },
+]
 
 DEFAULT_GLOBAL_PROMPT = (
     "The objective is the lowest total estimated end-to-end completion time across all tasks; "
@@ -238,11 +275,203 @@ def nodes_for_scenario(scenario: str) -> list[dict[str, Any]]:
 def tasks_for_scenario(scenario: str) -> list[dict[str, Any]]:
     scale = 0.5 if scenario == "high-load" else 1.0
     return [
-        {"id": "small", "source": "fog-c", "mips": 300, "ram_mb": 256, "bytes": 2048, "deadline_ms": 2000, "sensitive": False, "period_s": 5.0 * scale},
-        {"id": "compute", "source": "fog-b", "mips": 1500, "ram_mb": 768, "bytes": 4096, "deadline_ms": 30000, "sensitive": False, "period_s": 7.0 * scale},
-        {"id": "deadline", "source": "fog-a", "mips": 500, "ram_mb": 256, "bytes": 1024, "deadline_ms": 1500, "sensitive": False, "period_s": 3.0 * scale},
-        {"id": "data", "source": "fog-b", "mips": 600, "ram_mb": 512, "bytes": 200000, "deadline_ms": 7000, "sensitive": True, "period_s": 9.0 * scale},
+        {"id": "small", "source": "fog-c", "mips": 300, "ram_mb": 256, "cpu_length": 300, "bytes": 2048, "deadline_ms": 2000, "sensitive": False, "period_s": 5.0 * scale},
+        {"id": "compute", "source": "fog-b", "mips": 1500, "ram_mb": 768, "cpu_length": 30000, "bytes": 4096, "deadline_ms": 30000, "sensitive": False, "period_s": 7.0 * scale},
+        {"id": "deadline", "source": "fog-a", "mips": 500, "ram_mb": 256, "cpu_length": 900, "bytes": 1024, "deadline_ms": 1500, "sensitive": False, "period_s": 3.0 * scale},
+        {"id": "data", "source": "fog-b", "mips": 600, "ram_mb": 512, "cpu_length": 600, "bytes": 200000, "deadline_ms": 7000, "sensitive": True, "period_s": 9.0 * scale},
     ]
+
+
+def build_prompt_preview(scenario: str) -> dict[str, Any]:
+    """Build exact static input payloads matching GeminiDecisionEngine and GeminiGlobalDecisionEngine."""
+    nodes = nodes_for_scenario(scenario)
+    tasks = tasks_for_scenario(scenario)
+    nodes_by_id = {n["id"]: n for n in nodes}
+
+    def estimate_ms(task: dict[str, Any], dest: dict[str, Any]) -> tuple[float, float, float]:
+        src = nodes_by_id[task["source"]]
+        if src["id"] == dest["id"]:
+            lat_ms = 0.0
+            bw = float("inf")
+            transfer_ms = 0.0
+        else:
+            lat_ms = src["latency_ms"] if dest["id"] == "cloud" else src["latency_ms"] + dest["latency_ms"]
+            bw = float(min(src["uplink_bps"], dest["uplink_bps"]))
+            transfer_ms = (task["bytes"] / max(bw, 1.0)) * 1000.0
+        cpu_ms = float(task["cpu_length"] // max(task["mips"], 1)) * 1000.0
+        return lat_ms + transfer_ms + cpu_ms, lat_ms, bw
+
+    # Per-task preview (initial unreserved state for each task)
+    per_task_previews: list[dict[str, Any]] = []
+    choices_by_task: dict[str, list[tuple[str, float]]] = {}
+    for task in tasks:
+        feasible_cands: list[dict[str, Any]] = []
+        valid_actions: list[str] = []
+        task_choices: list[tuple[str, float]] = []
+        for node in nodes:
+            est, lat_ms, bw = estimate_ms(task, node)
+            eligible = (
+                node["available"]
+                and (not task["sensitive"] or node["trusted"])
+                and node["mips"] >= task["mips"]
+                and node["ram_mb"] >= task["ram_mb"]
+                and est <= task["deadline_ms"]
+            )
+            if eligible:
+                task_choices.append((node["id"], est))
+                valid_actions.append(node["id"])
+                feasible_cands.append({
+                    "id": node["id"],
+                    "available_mips": node["mips"],
+                    "available_ram_mb": node["ram_mb"],
+                    "estimated_completion_ms": round(est, 2),
+                    "latency_ms": lat_ms,
+                    "bandwidth_bytes_per_second": 1e12 if bw == float("inf") else bw,
+                    "trusted": node["trusted"],
+                    "available": node["available"],
+                    "failure_risk": node["failure_risk"],
+                })
+        choices_by_task[task["id"]] = task_choices
+        valid_actions.append("defer")
+        criteria = {
+            c["id"]: (
+                f"Feasible node. Estimated end-to-end completion {round(c['estimated_completion_ms'])} ms; "
+                f"available CPU {round(c['available_mips'])} MIPS; available RAM {c['available_ram_mb']} MB; "
+                f"trusted={str(c['trusted']).lower()}; failure_risk={round(c['failure_risk'] * 100)}%."
+            )
+            for c in feasible_cands
+        }
+        criteria["defer"] = "Do not place this task now."
+        per_task_previews.append({
+            "task_id": task["id"],
+            "input": {
+                "task": {
+                    "id": task["id"],
+                    "cpu_length": task["cpu_length"],
+                    "required_mips": task["mips"],
+                    "ram_mb": task["ram_mb"],
+                    "data_bytes": task["bytes"],
+                    "deadline_ms": task["deadline_ms"],
+                    "sensitive": task["sensitive"],
+                    "source_node": task["source"],
+                },
+                "candidates": feasible_cands,
+                "valid_actions": valid_actions,
+            },
+            "criteria": criteria,
+        })
+
+    # Global feasible options (mirroring GlobalPlanner + GeminiGlobalDecisionEngine pruning to 24)
+    all_options: list[dict[str, Any]] = []
+
+    def backtrack(idx: int, assign: dict[str, str], ests: dict[str, float], used_mips: dict[str, int], used_ram: dict[str, int]) -> None:
+        if idx == len(tasks):
+            total_ms = sum(ests.values())
+            risks = [nodes_by_id[assign[t["id"]]]["failure_risk"] for t in tasks]
+            max_risk = max(risks) if risks else 0.0
+            avg_risk = (sum(risks) / len(risks)) if risks else 0.0
+            opt_id = ";".join(f"{t['id']}={assign[t['id']]}" for t in tasks)
+            all_options.append({
+                "id": opt_id,
+                "total_estimated_ms": round(total_ms),
+                "max_failure_risk": round(max_risk, 2),
+                "avg_failure_risk": round(avg_risk, 2),
+                "assignment": dict(assign),
+                "estimates_ms": {k: round(v, 2) for k, v in ests.items()},
+                "_sort": (total_ms, max_risk, avg_risk),
+            })
+            return
+        task = tasks[idx]
+        for node_id, est in choices_by_task[task["id"]]:
+            node = nodes_by_id[node_id]
+            nm = used_mips.get(node_id, 0) + task["mips"]
+            nr = used_ram.get(node_id, 0) + task["ram_mb"]
+            if nm > node["mips"] + 1e-9 or nr > node["ram_mb"]:
+                continue
+            assign[task["id"]] = node_id
+            ests[task["id"]] = est
+            used_mips[node_id] = nm
+            used_ram[node_id] = nr
+            backtrack(idx + 1, assign, ests, used_mips, used_ram)
+            used_mips[node_id] -= task["mips"]
+            used_ram[node_id] -= task["ram_mb"]
+            assign.pop(task["id"], None)
+            ests.pop(task["id"], None)
+
+    backtrack(0, {}, {}, {}, {})
+    all_options.sort(key=lambda o: o["_sort"])
+
+    chosen: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    best_max = float("inf")
+    best_avg = float("inf")
+    for item in all_options:
+        _, mr, ar = item["_sort"]
+        if mr < best_max - 1e-9 or (abs(mr - best_max) <= 1e-9 and ar < best_avg - 1e-9):
+            chosen.append(item)
+            seen.add(item["id"])
+            best_max = min(best_max, mr)
+            best_avg = min(best_avg, ar)
+            if len(chosen) >= 24:
+                break
+    for item in all_options:
+        if len(chosen) >= 24:
+            break
+        if item["id"] not in seen:
+            chosen.append(item)
+            seen.add(item["id"])
+    chosen.sort(key=lambda o: o["_sort"])
+
+    global_criteria: dict[str, str] = {}
+    clean_options: list[dict[str, Any]] = []
+    for opt in chosen:
+        opt_clean = {k: v for k, v in opt.items() if k != "_sort"}
+        clean_options.append(opt_clean)
+        assign_str = ", ".join(
+            f"{t['id']}->{opt['assignment'][t['id']]} ({round(opt['estimates_ms'][t['id']])} ms)"
+            for t in tasks
+        )
+        global_criteria[opt["id"]] = (
+            f"Total estimated completion {opt['total_estimated_ms']} ms; "
+            f"max failure_risk {round(opt['max_failure_risk'] * 100)}% "
+            f"(avg {round(opt['avg_failure_risk'] * 100)}%). Assignments: {assign_str}."
+        )
+
+    return {
+        "scenario": scenario,
+        "model": os.environ.get("GEMINI_MODEL", "gemini-decision-1"),
+        "global": {
+            "total_feasible_options": len(all_options),
+            "shown_options": len(clean_options),
+            "input": {
+                "tasks": [
+                    {
+                        "id": t["id"],
+                        "required_mips": t["mips"],
+                        "ram_mb": t["ram_mb"],
+                        "deadline_ms": t["deadline_ms"],
+                        "sensitive": t["sensitive"],
+                        "source_node": t["source"],
+                    }
+                    for t in tasks
+                ],
+                "nodes": [
+                    {
+                        "id": n["id"],
+                        "total_mips": n["mips"],
+                        "total_ram_mb": n["ram_mb"],
+                        "trusted": n["trusted"],
+                        "available": n["available"],
+                        "failure_risk": n["failure_risk"],
+                    }
+                    for n in nodes
+                ],
+                "options": clean_options,
+            },
+            "criteria": global_criteria,
+        },
+        "per_task": per_task_previews,
+    }
 
 
 def is_build_current() -> bool:
@@ -278,13 +507,43 @@ def clean_records(df: pd.DataFrame) -> list[dict[str, Any]]:
     return rows
 
 
-def read_results(scenario_filter: str | None = None) -> dict[str, Any]:
-    metrics_path = RESULTS_DIR / "metrics.csv"
-    decisions_path = RESULTS_DIR / "decisions.csv"
+def available_datasets() -> list[dict[str, Any]]:
+    datasets: list[dict[str, Any]] = []
+    for item in ARCHIVED_DATASETS:
+        if item["id"] == "ui-web" or (item["path"] / "metrics.csv").exists():
+            datasets.append({
+                "id": item["id"],
+                "label": item["label"],
+                "writable": item["writable"],
+                "description": item["description"],
+            })
+    return datasets
+
+
+def resolve_dataset(dataset_id: str | None) -> dict[str, Any]:
+    for item in ARCHIVED_DATASETS:
+        if item["id"] == dataset_id and (item["id"] == "ui-web" or (item["path"] / "metrics.csv").exists()):
+            return item
+    return ARCHIVED_DATASETS[0]
+
+
+def read_results(scenario_filter: str | None = None, dataset_id: str | None = None) -> dict[str, Any]:
+    dataset = resolve_dataset(dataset_id)
+    base_dir = dataset["path"]
+    metrics_path = base_dir / "metrics.csv"
+    decisions_path = base_dir / "decisions.csv"
     metrics: list[dict[str, Any]] = []
     decisions: list[dict[str, Any]] = []
+    scenarios_present: list[str] = []
+    scenario_counts: dict[str, int] = {}
+    total_runs = 0
     if metrics_path.exists():
         df = pd.read_csv(metrics_path)
+        total_runs = len(df)
+        if "scenario" in df.columns:
+            counts = df["scenario"].dropna().astype(str).value_counts()
+            scenarios_present = sorted(counts.index.tolist())
+            scenario_counts = {str(k): int(v) for k, v in counts.items()}
         if scenario_filter:
             df = df[df["scenario"] == scenario_filter]
         metrics = clean_records(df)
@@ -293,7 +552,17 @@ def read_results(scenario_filter: str | None = None) -> dict[str, Any]:
         if scenario_filter:
             ddf = ddf[ddf["scenario"] == scenario_filter]
         decisions = clean_records(ddf)
-    return {"metrics": metrics, "decisions": decisions}
+    return {
+        "dataset": dataset["id"],
+        "dataset_label": dataset["label"],
+        "dataset_description": dataset["description"],
+        "writable": dataset["writable"],
+        "total_runs": total_runs,
+        "scenarios_present": scenarios_present,
+        "scenario_counts": scenario_counts,
+        "metrics": metrics,
+        "decisions": decisions,
+    }
 
 
 def summarize_sim_line(line: str) -> str | None:
@@ -449,6 +718,7 @@ class AiFogHandler(BaseHTTPRequestHandler):
                     "build_current": is_build_current(),
                     "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
                     "scenarios": SCENARIOS,
+                    "datasets": available_datasets(),
                     "strategies": STRATEGIES,
                     "nodes": nodes_for_scenario(scenario),
                     "tasks": tasks_for_scenario(scenario),
@@ -464,19 +734,31 @@ class AiFogHandler(BaseHTTPRequestHandler):
         if path == "/api/results":
             query = parse_qs(parsed.query)
             scenario = query.get("scenario", [""])[0] or None
-            self._send_json(HTTPStatus.OK, read_results(scenario))
+            dataset_id = query.get("dataset", ["ui-web"])[0] or "ui-web"
+            self._send_json(HTTPStatus.OK, read_results(scenario, dataset_id))
+            return
+
+        if path == "/api/prompt-preview":
+            query = parse_qs(parsed.query)
+            scenario = query.get("scenario", ["baseline"])[0]
+            if scenario not in {s["id"] for s in SCENARIOS}:
+                scenario = "baseline"
+            self._send_json(HTTPStatus.OK, build_prompt_preview(scenario))
             return
 
         if path == "/api/export":
-            metrics_path = RESULTS_DIR / "metrics.csv"
+            query = parse_qs(parsed.query)
+            dataset = resolve_dataset(query.get("dataset", ["ui-web"])[0] or "ui-web")
+            metrics_path = dataset["path"] / "metrics.csv"
             if not metrics_path.exists():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Aucun fichier metrics.csv disponible."})
                 return
+            filename = f"ai-fog-{dataset['id']}-metrics.csv"
             self._send_bytes(
                 HTTPStatus.OK,
                 "text/csv; charset=utf-8",
                 metrics_path.read_bytes(),
-                {"Content-Disposition": 'attachment; filename="ai-fog-metrics.csv"'},
+                {"Content-Disposition": f'attachment; filename="{filename}"'},
             )
             return
 
