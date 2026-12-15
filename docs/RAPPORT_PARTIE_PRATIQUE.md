@@ -1,4 +1,7 @@
-# Rapport pratique — AI-Fog
+# Rapport pratique : AI-Fog
+
+**Réalisé par :** El Fankari Mohamed · Ayoub Elebbar  
+**Encadré par :** Bakraouy Zineb
 
 ## 1. Problématique
 
@@ -16,7 +19,7 @@ Dans une architecture Fog–Cloud, le placement des tâches détermine la latenc
 - Appliquer un **filtre déterministe de contraintes dures** (CPU, RAM, délai, disponibilité, confiance) avant toute décision IA.
 - Sécuriser la voie IA via une **passerelle locale mTLS** (`/v1/decision` et `/v1/plan`) isolant la clé API du simulateur.
 - Comparer **6 stratégies** sur des graines identiques : `cloud`, `heuristic`, `ai` (par tâche), `local-search`, `oracle` et `ai-global`.
-- Évaluer la qualité du placement, le coût de latence du prototype API et l'adaptation par *prompt* (ex. évitement de nœud à haut `failure_risk`).
+- Évaluer la qualité du placement, le coût de latence du prototype API et l'adaptation par _prompt_ (ex. évitement de nœud à haut `failure_risk`).
 
 ---
 
@@ -42,19 +45,19 @@ flowchart LR
 
 ### Topologie et charge simulée
 
-| Nœud | CPU | RAM | Bande passante | Latence | Risque base |
-|---|---:|---:|---:|---:|---:|
-| `fog-a` | 2 500 MIPS | 2 048 Mo | 100 000 o/s | 20 ms | 4 % |
-| `fog-b` | 1 800 MIPS | 1 536 Mo | 60 000 o/s | 60 ms | 7 % (`82 %` en `high-risk-b`) |
-| `fog-c` | 2 000 MIPS | 1 536 Mo | 80 000 o/s | 35 ms | 3 % |
-| `cloud` | 12 000 MIPS | 16 384 Mo | 1 000 000 o/s | 0 ms | 1 % |
+| Nœud    |         CPU |       RAM | Bande passante | Latence |                   Risque base |
+| ------- | ----------: | --------: | -------------: | ------: | ----------------------------: |
+| `fog-a` |  2 500 MIPS |  2 048 Mo |    100 000 o/s |   20 ms |                           4 % |
+| `fog-b` |  1 800 MIPS |  1 536 Mo |     60 000 o/s |   60 ms | 7 % (`82 %` en `high-risk-b`) |
+| `fog-c` |  2 000 MIPS |  1 536 Mo |     80 000 o/s |   35 ms |                           3 % |
+| `cloud` | 12 000 MIPS | 16 384 Mo |  1 000 000 o/s |    0 ms |                           1 % |
 
-| Tâche | Source | CPU | RAM | Données | Délai max | Contrainte |
-|---|---|---:|---:|---:|---:|---|
-| `small` | `fog-c` | 300 MIPS | 256 Mo | 2 048 o | 2 000 ms | Standard |
-| `compute` | `fog-b` | 1 500 MIPS | 768 Mo | 4 096 o | 30 000 ms | Calcul intensif |
-| `deadline` | `fog-a` | 500 MIPS | 256 Mo | 1 024 o | 1 500 ms | Délai strict |
-| `data` | `fog-b` | 600 MIPS | 512 Mo | 200 000 o | 7 000 ms | **Sensible** (nœud fiable) |
+| Tâche      | Source  |        CPU |    RAM |   Données | Délai max | Contrainte                 |
+| ---------- | ------- | ---------: | -----: | --------: | --------: | -------------------------- |
+| `small`    | `fog-c` |   300 MIPS | 256 Mo |   2 048 o |  2 000 ms | Standard                   |
+| `compute`  | `fog-b` | 1 500 MIPS | 768 Mo |   4 096 o | 30 000 ms | Calcul intensif            |
+| `deadline` | `fog-a` |   500 MIPS | 256 Mo |   1 024 o |  1 500 ms | Délai strict               |
+| `data`     | `fog-b` |   600 MIPS | 512 Mo | 200 000 o |  7 000 ms | **Sensible** (nœud fiable) |
 
 ### Stratégies comparées
 
@@ -71,7 +74,7 @@ flowchart LR
   2. `scripts/run.ps1` lance la passerelle Java (`DecisionGatewayMain`, `HttpsServer` lié uniquement à `127.0.0.1`), lui confie `GEMINI_API_KEY` et **supprime la clé** de l'environnement du simulateur.
   3. Le simulateur (`SecureDecisionEngineClient` / `SecureGlobalDecisionEngineClient`) s'authentifie par **TLS mutuel (mTLS, TLSv1.3/TLSv1.2)** avec certificat client (`needClientAuth = true`).
   4. `SecureDecisionGateway` applique un **pare-feu applicatif** sur `/v1/decision` et `/v1/plan` (POST + `application/json`, taille bornée, limite à 30 req/min, validation stricte du schéma JSON, liste blanche des nœuds, revérification des contraintes et journalisation dans `security-audit.csv` sans exposer les secrets) avant d'appeler Gemini en HTTPS.
-  5. *Périmètre :* ce mTLS protège la frontière locale orchestrateur–passerelle ; les liens Fog/Cloud simulés dans iFogSim2 restent des abstractions sans chiffrement réseau.
+  5. _Périmètre :_ ce mTLS protège la frontière locale orchestrateur–passerelle ; les liens Fog/Cloud simulés dans iFogSim2 restent des abstractions sans chiffrement réseau.
 
 ---
 
@@ -81,14 +84,14 @@ flowchart LR
 
 Données issues de `results/global-comparison-aligned` (90 runs) et `results/global-comparison-ai` (18 runs pour `ai` par tâche) ; **72/72 décisions `ai-global` valides**.
 
-| Stratégie | Complétion sim. (ms) | Délais respectés (%) | Réseau (unités/s) | Latence API (ms) |
-|---|---:|---:|---:|---:|
-| `cloud` | 4 411,5 | 79,5 % | 1 693,8 | 0,0 |
-| `heuristic` | 3 080,4 | 87,2 % | 1 465,8 | 0,0 |
-| `ai` (par tâche) | 3 080,4 | 87,2 % | 1 465,8 | 680,1 |
-| `local-search` | 1 539,3 | 92,9 % | 243,8 | 0,0 |
-| `oracle` | 1 539,3 | 92,9 % | 243,8 | 0,0 |
-| `ai-global` | **1 539,3** | **92,9 %** | **243,8** | 1 577,5 |
+| Stratégie        | Complétion sim. (ms) | Délais respectés (%) | Réseau (unités/s) | Latence API (ms) |
+| ---------------- | -------------------: | -------------------: | ----------------: | ---------------: |
+| `cloud`          |              4 411,5 |               79,5 % |           1 693,8 |              0,0 |
+| `heuristic`      |              3 080,4 |               87,2 % |           1 465,8 |              0,0 |
+| `ai` (par tâche) |              3 080,4 |               87,2 % |           1 465,8 |            680,1 |
+| `local-search`   |              1 539,3 |               92,9 % |             243,8 |              0,0 |
+| `oracle`         |              1 539,3 |               92,9 % |             243,8 |              0,0 |
+| `ai-global`      |          **1 539,3** |           **92,9 %** |         **243,8** |          1 577,5 |
 
 ![Comparaison globale des 6 stratégies](images/chart_global_summary.png)
 
@@ -108,5 +111,5 @@ Données issues de `results/global-comparison-aligned` (90 runs) et `results/glo
 
 - **Formulation globale vs par tâche :** l'`ai` par tâche reproduit le piège glouton de `heuristic` (`3 080,4 ms`). En vision globale (`ai-global`), Gemini Decision 1 réduit la complétion simulée de **50,0 %** (`3 080,4 → 1 539,3 ms`) et le trafic réseau de **83,4 %** (`1 465,8 → 243,8 u/s`), égalant `oracle` sur **18/18 runs**.
 - **Pourquoi `local-search` égale ou bat l'IA sur les métriques brutes :** sur un espace restreint (4 tâches × 4 nœuds), `local-search` atteint déjà l'optimum statique avec **0 ms** de latence. Le surcoût de **1 577,5 ms** observé sur `end_to_end_avg_ms` provient de l'appel HTTP distant utilisé comme preuve de concept ; un déploiement cible **en périphérie (Edge)** remplacerait cette latence réseau par un faible coût de calcul local.
-- **Apport réel d'un modèle de décision (critères adaptatifs) :** contrairement aux algorithmes déterministes figés sur la seule latence estimée, le modèle de décision s'adapte par simple *prompt* à des contraintes métier évolutives : évitement de `fog-b` lorsque son `failure_risk` atteint **82 %** (`high-risk-b`), équilibrage de charge (`results/global-comparison`), ou future optimisation énergétique.
+- **Apport réel d'un modèle de décision (critères adaptatifs) :** contrairement aux algorithmes déterministes figés sur la seule latence estimée, le modèle de décision s'adapte par simple _prompt_ à des contraintes métier évolutives : évitement de `fog-b` lorsque son `failure_risk` atteint **82 %** (`high-risk-b`), équilibrage de charge (`results/global-comparison`), ou future optimisation énergétique.
 - **Limites actuelles du simulateur :** placement statique au démarrage (`ModulePlacement`), unités réseau abstraites dans iFogSim2, absence de pannes matérielles simulées (ce qui pénalise en latence l'évitement d'un nœud risqué sans gain mesuré), et sécurité mTLS limitée au lien local orchestrateur–passerelle.
